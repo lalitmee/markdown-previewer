@@ -100,6 +100,53 @@ async function showDelayedStatus() {
   await act(async () => vi.advanceTimersByTimeAsync(300));
 }
 
+describe('preview width', () => {
+  async function openPreview() {
+    historyMock.items = [{ name: 'Note', kind: 'paste', text: '# Note' }];
+    await act(async () => root.render(createElement(App)));
+    await act(async () =>
+      host
+        .querySelector('button[aria-label="Recent files and folders"]')
+        .click(),
+    );
+    await act(async () =>
+      host.querySelector('.recents-drawer .history-open').click(),
+    );
+  }
+
+  function expectWidth(label, value) {
+    const button = host.querySelector(`[aria-label="Content width: ${label}"]`);
+    expect(button).not.toBeNull();
+    expect(
+      host.querySelector('.preview-page').style.getPropertyValue('--md-maxw'),
+    ).toBe(value);
+    return button;
+  }
+
+  it('defaults to Auto and cycles through the fixed widths back to Auto', async () => {
+    await openPreview();
+
+    const options = [
+      ['Auto', 'clamp(860px, 75vw, 1500px)'],
+      ['Normal', '860px'],
+      ['Wide', '1140px'],
+      ['Wider', '1500px'],
+    ];
+    for (const [label, value] of options) {
+      const button = expectWidth(label, value);
+      await act(async () => button.click());
+    }
+    expectWidth(...options[0]);
+    expect(localStorage.getItem('mdpv-width')).toBe('auto');
+  });
+
+  it('honors a saved manual width', async () => {
+    localStorage.setItem('mdpv-width', 'normal');
+    await openPreview();
+    expectWidth('Normal', '860px');
+  });
+});
+
 describe('pasted Markdown', () => {
   it('keeps the top bar and processing status in one shell', async () => {
     await act(async () => root.render(createElement(App)));

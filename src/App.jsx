@@ -57,9 +57,15 @@ const FONT_OPTIONS = [
   { label: 'Georgia', value: 'Georgia, serif' },
 ];
 const WIDTH_OPTIONS = [
-  { key: 'normal', label: 'Normal', px: '860px' },
-  { key: 'wide', label: 'Wide', px: '1140px' },
-  { key: 'wider', label: 'Wider', px: '1500px' },
+  {
+    key: 'auto',
+    label: 'Auto',
+    icon: 'fit_screen',
+    maxWidth: 'clamp(860px, 75vw, 1500px)',
+  },
+  { key: 'normal', label: 'Normal', icon: 'width', maxWidth: '860px' },
+  { key: 'wide', label: 'Wide', icon: 'width_wide', maxWidth: '1140px' },
+  { key: 'wider', label: 'Wider', icon: 'width_full', maxWidth: '1500px' },
 ];
 
 function loadStored(key, fallback) {
@@ -174,8 +180,11 @@ export default function App() {
     loadStored(FONT_KEY, MONO_STACK),
   );
   const [widthMode, setWidthMode] = useState(() =>
-    loadStored(WIDTH_KEY, 'normal'),
+    loadStored(WIDTH_KEY, 'auto'),
   );
+  const previewWidth =
+    WIDTH_OPTIONS.find((option) => option.key === widthMode) ||
+    WIDTH_OPTIONS[0];
   const [viewMode, setViewMode] = useState(() =>
     loadStored(VIEWMODE_KEY, 'grid'),
   ); // grid | list
@@ -868,13 +877,8 @@ export default function App() {
           font: editorFont,
           onFont: pickFont,
           fontOptions: FONT_OPTIONS,
-          widthLabel: (
-            WIDTH_OPTIONS.find((o) => o.key === widthMode) || WIDTH_OPTIONS[0]
-          ).label,
-          widthIcon:
-            { normal: 'width', wide: 'width_wide', wider: 'width_full' }[
-              widthMode
-            ] || 'width',
+          widthLabel: previewWidth.label,
+          widthIcon: previewWidth.icon,
           onWidth: cycleWidth,
           canSave: canSave(),
           onSave: () => onSave(text),
@@ -1000,12 +1004,7 @@ export default function App() {
             folderHandle={folder ? folder.handle : null}
             mode={mode}
             editorFont={editorFont}
-            widthVar={
-              (
-                WIDTH_OPTIONS.find((o) => o.key === widthMode) ||
-                WIDTH_OPTIONS[0]
-              ).px
-            }
+            widthVar={previewWidth.maxWidth}
           />
         )}
       </div>
