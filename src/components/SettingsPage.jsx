@@ -1,6 +1,7 @@
+/** biome-ignore-all lint/a11y/useSemanticElements: The controls use labeled ARIA groups for related toolbar-style buttons. */
 import { useState } from 'react';
-import { validateDraft } from '../lib/excludes';
 import { ACCENT_PRESETS } from '../lib/accent';
+import { validateDraft } from '../lib/excludes';
 
 export default function SettingsPage({
   rules,
@@ -44,11 +45,7 @@ export default function SettingsPage({
             <label className="settings-row-label" htmlFor="history-limit">
               Recent items
             </label>
-            <div
-              className="limit-toggle"
-              role="group"
-              aria-label="Recent items limit"
-            >
+            <div className="limit-toggle" role="group" aria-label="Recent items limit">
               {[5, 10, 20, 50].map((limit) => (
                 <button
                   key={limit}
@@ -68,8 +65,7 @@ export default function SettingsPage({
         <section className="settings-section">
           <h2>Excluded paths</h2>
           <p className="settings-sub">
-            Files and folders matching these rules are hidden from every folder
-            you open.
+            Files and folders matching these rules are hidden from every folder you open.
           </p>
 
           <form className="exclude-form" onSubmit={submit} noValidate>
@@ -84,11 +80,7 @@ export default function SettingsPage({
               aria-label="Exclusion pattern"
               aria-invalid={!!error}
             />
-            <div
-              className="exclude-type"
-              role="group"
-              aria-label="Pattern type"
-            >
+            <div className="exclude-type" role="group" aria-label="Pattern type">
               <button
                 type="button"
                 className={type === 'name' ? 'active' : ''}
@@ -125,15 +117,13 @@ export default function SettingsPage({
                     {r.value}
                   </span>
                   <button
+                    type="button"
                     className="settings-chip-x"
                     onClick={() => onRemove(i)}
                     title={'Remove ' + r.value}
                     aria-label={'Remove ' + r.value}
                   >
-                    <span
-                      className="material-symbols-outlined"
-                      aria-hidden="true"
-                    >
+                    <span className="material-symbols-outlined" aria-hidden="true">
                       close
                     </span>
                   </button>
@@ -142,7 +132,7 @@ export default function SettingsPage({
             </ul>
           )}
 
-          <button className="btn secondary settings-reset" onClick={onReset}>
+          <button type="button" className="btn secondary settings-reset" onClick={onReset}>
             Reset to defaults
           </button>
         </section>
@@ -186,11 +176,7 @@ export default function SettingsPage({
           </div>
           <div className="settings-row">
             <span className="settings-row-label">Accent color</span>
-            <div
-              className="accent-picker"
-              role="group"
-              aria-label="Accent color presets"
-            >
+            <div className="accent-picker" role="group" aria-label="Accent color presets">
               {ACCENT_PRESETS.map((hex) => (
                 <button
                   key={hex}

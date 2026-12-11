@@ -1,12 +1,7 @@
+/** biome-ignore-all lint/a11y/noStaticElementInteractions: The drop target supplements keyboard-accessible file and folder picker buttons. */
 import { useState } from 'react';
 
-export default function Picker({
-  onPickFile,
-  onPickFolder,
-  onPaste,
-  onDropEntry,
-  onDropError,
-}) {
+export default function Picker({ onPickFile, onPickFolder, onPaste, onDropEntry, onDropError }) {
   const [dragging, setDragging] = useState(false);
 
   function onDrop(event) {
@@ -36,45 +31,31 @@ export default function Picker({
         }}
         onDragOver={(event) => event.preventDefault()}
         onDragLeave={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget))
-            setDragging(false);
+          if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false);
         }}
         onDrop={onDrop}
       >
-        <img
-          className="picker-logo"
-          src={`${import.meta.env.BASE_URL}logo.svg`}
-          alt=""
-        />
+        <img className="picker-logo" src={`${import.meta.env.BASE_URL}logo.svg`} alt="" />
         <h1>View &amp; edit your markdown</h1>
         <p className="dz-sub">
-          Paste Markdown, drop a Markdown file or folder, or choose one below.
-          Everything runs locally — nothing is uploaded.
+          Paste Markdown, drop a Markdown file or folder, or choose one below. Everything runs
+          locally — nothing is uploaded.
         </p>
         <div className="dz-actions">
-          <button className="btn primary" onClick={onPaste}>
-            <span
-              className="material-symbols-outlined picker-icon btn-ico"
-              aria-hidden="true"
-            >
+          <button type="button" className="btn primary" onClick={onPaste}>
+            <span className="material-symbols-outlined picker-icon btn-ico" aria-hidden="true">
               content_paste
             </span>
             Paste Markdown
           </button>
-          <button className="btn secondary" onClick={onPickFolder}>
-            <span
-              className="material-symbols-outlined picker-icon btn-ico"
-              aria-hidden="true"
-            >
+          <button type="button" className="btn secondary" onClick={onPickFolder}>
+            <span className="material-symbols-outlined picker-icon btn-ico" aria-hidden="true">
               folder
             </span>
             Choose folder
           </button>
-          <button className="btn secondary" onClick={onPickFile}>
-            <span
-              className="material-symbols-outlined picker-icon btn-ico"
-              aria-hidden="true"
-            >
+          <button type="button" className="btn secondary" onClick={onPickFile}>
+            <span className="material-symbols-outlined picker-icon btn-ico" aria-hidden="true">
               description
             </span>
             Open single file

@@ -112,9 +112,7 @@ it('shows a back-to-top control after scrolling and returns upward', async () =>
   const button = host.querySelector('[aria-label="Back to top"]');
   expect(button).not.toBeNull();
   expect(button.classList.contains('icon-btn')).toBe(true);
-  expect(button.querySelector('.material-symbols-outlined').textContent).toBe(
-    'arrow_upward',
-  );
+  expect(button.querySelector('.material-symbols-outlined').textContent).toBe('arrow_upward');
   await act(async () => button.click());
   expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
 });

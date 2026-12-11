@@ -17,11 +17,10 @@ describe('resolveDocumentLink', () => {
       expect(resolveDocumentLink(href, 'docs/guide.md').error).toBeTruthy();
     },
   );
-  it.each([
-    'https://example.com/a.md',
-    '//example.com/a.md',
-    'mailto:user@example.com',
-  ])('leaves external links alone: %s', (href) => {
-    expect(resolveDocumentLink(href, 'guide.md')).toBeNull();
-  });
+  it.each(['https://example.com/a.md', '//example.com/a.md', 'mailto:user@example.com'])(
+    'leaves external links alone: %s',
+    (href) => {
+      expect(resolveDocumentLink(href, 'guide.md')).toBeNull();
+    },
+  );
 });

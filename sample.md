@@ -7,8 +7,8 @@ A **quick** smoke-test doc: headings, lists, tables, code, a diagram, and an ima
 
 | feature | status |
 | ------- | ------ |
-| tables  | ✅ |
-| code    | ✅ |
+| tables  | ✅     |
+| code    | ✅     |
 
 > Blockquote renders with a left border.
 

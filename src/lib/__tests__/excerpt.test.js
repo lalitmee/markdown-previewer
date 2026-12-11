@@ -13,18 +13,14 @@ describe('library excerpts', () => {
   it('bounds work before parsing, including malformed Markdown', () => {
     for (const character of ['[', '<', '`']) {
       const prefix = character.repeat(8192);
-      expect(excerpt(prefix + 'SECRET TAIL'.repeat(100000))).toBe(
-        excerpt(prefix),
-      );
+      expect(excerpt(prefix + 'SECRET TAIL'.repeat(100000))).toBe(excerpt(prefix));
     }
     expect(excerpt('x'.repeat(1000000))).toBe('x'.repeat(240));
   });
 
   it('does not expose an unterminated frontmatter or code fence at the cutoff', () => {
     expect(excerpt('---\n' + 'metadata\n'.repeat(2000))).toBe('');
-    expect(excerpt('Introduction\n```js\n' + 'code\n'.repeat(3000))).toBe(
-      'Introduction',
-    );
+    expect(excerpt('Introduction\n```js\n' + 'code\n'.repeat(3000))).toBe('Introduction');
   });
 
   it('escapes HTML and returns at most 240 text characters', () => {

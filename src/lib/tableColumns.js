@@ -42,13 +42,7 @@ export function toggleColumnHidden(state, tableIndex, colIndex) {
   return { ...state, [tableIndex]: { ...table, hidden } };
 }
 
-export function setColumnFilter(
-  state,
-  tableIndex,
-  colIndex,
-  selected,
-  allValues,
-) {
+export function setColumnFilter(state, tableIndex, colIndex, selected, allValues) {
   const table = state[tableIndex] || {};
   const filters = { ...(table.filters || {}) };
   if (allValues.every((value) => selected.includes(value))) {
@@ -79,10 +73,7 @@ export function getColumnValues(table, colIndex) {
 
 // Builds the wrap/scroll/colgroup, resize handles and hide buttons on a freshly
 // rendered body. Idempotent: already-decorated tables are skipped.
-export function decorateTables(
-  bodyEl,
-  { interactive = true, tableIndex } = {},
-) {
+export function decorateTables(bodyEl, { interactive = true, tableIndex } = {}) {
   if (!bodyEl) return;
   Array.from(bodyEl.querySelectorAll('table')).forEach((table, t) => {
     if (table.classList.contains('mp-table')) return;
@@ -92,7 +83,9 @@ export function decorateTables(
 
     const colgroup = document.createElement('colgroup');
     const headers = Array.from(table.querySelectorAll('thead th'));
-    headers.forEach(() => colgroup.appendChild(document.createElement('col')));
+    headers.forEach(() => {
+      colgroup.appendChild(document.createElement('col'));
+    });
     table.insertBefore(colgroup, table.firstChild);
 
     headers.forEach((th, c) => {
@@ -114,10 +107,7 @@ export function decorateTables(
       hide.dataset.t = index;
       hide.dataset.c = c;
       hide.title = 'Hide column';
-      hide.setAttribute(
-        'aria-label',
-        `Hide column ${th.dataset.label || c + 1}`,
-      );
+      hide.setAttribute('aria-label', `Hide column ${th.dataset.label || c + 1}`);
       const ico = document.createElement('span');
       ico.className = 'material-symbols-outlined';
       ico.setAttribute('aria-hidden', 'true');
@@ -132,10 +122,7 @@ export function decorateTables(
       filter.dataset.t = index;
       filter.dataset.c = c;
       filter.title = 'Filter column';
-      filter.setAttribute(
-        'aria-label',
-        `Filter column ${th.dataset.label || c + 1}`,
-      );
+      filter.setAttribute('aria-label', `Filter column ${th.dataset.label || c + 1}`);
       const filterIcon = document.createElement('span');
       filterIcon.className = 'material-symbols-outlined';
       filterIcon.setAttribute('aria-hidden', 'true');
@@ -212,10 +199,7 @@ function settleRailSlot(slot) {
 function updateRailWidth(rail) {
   const width = Math.max(
     0,
-    ...Array.from(
-      rail.querySelectorAll('.mp-chip'),
-      (chip) => chip.offsetWidth,
-    ),
+    ...Array.from(rail.querySelectorAll('.mp-chip'), (chip) => chip.offsetWidth),
   );
   rail.style.setProperty('--mp-rail-width', `${width}px`);
   rail.style.setProperty('--mp-rail-gap', width ? '6px' : '0px');
@@ -277,12 +261,7 @@ function syncHiddenColumnRail(rail, table, hidden) {
   });
 
   columns.forEach((column) => {
-    if (
-      Array.from(rail.children).some(
-        (slot) => Number(slot.dataset.c) === column,
-      )
-    )
-      return;
+    if (Array.from(rail.children).some((slot) => Number(slot.dataset.c) === column)) return;
     const label = headers[column]?.dataset.label || String(column + 1);
     const slot = document.createElement('div');
     slot.className = 'mp-chip-slot';
@@ -296,9 +275,7 @@ function syncHiddenColumnRail(rail, table, hidden) {
     chip.setAttribute('aria-label', `Show column ${label}`);
     chip.textContent = label;
     slot.appendChild(chip);
-    const next = Array.from(rail.children).find(
-      (sibling) => Number(sibling.dataset.c) > column,
-    );
+    const next = Array.from(rail.children).find((sibling) => Number(sibling.dataset.c) > column);
     rail.insertBefore(slot, next || null);
     if (!animate) return;
     const height = chip.offsetHeight;
@@ -358,23 +335,15 @@ export function applyTableState(bodyEl, state) {
       button.setAttribute('aria-pressed', String(active));
     });
 
-    const summary = table
-      .closest('.mp-table-wrap')
-      ?.querySelector('.mp-table-summary');
+    const summary = table.closest('.mp-table-wrap')?.querySelector('.mp-table-summary');
     if (summary) {
       const parts = [];
-      if (Object.keys(filters).length)
-        parts.push(`${shown} of ${rows.length} rows`);
+      if (Object.keys(filters).length) parts.push(`${shown} of ${rows.length} rows`);
       const hiddenCount = Object.keys(hidden).length;
-      if (hiddenCount)
-        parts.push(
-          `${hiddenCount} column${hiddenCount === 1 ? '' : 's'} hidden`,
-        );
+      if (hiddenCount) parts.push(`${hiddenCount} column${hiddenCount === 1 ? '' : 's'} hidden`);
       summary.textContent = parts.join(' · ');
     }
-    const empty = table
-      .closest('.mp-table-wrap')
-      ?.querySelector('.mp-table-empty');
+    const empty = table.closest('.mp-table-wrap')?.querySelector('.mp-table-empty');
     if (empty) empty.hidden = !Object.keys(filters).length || shown > 0;
 
     // Once every visible column has a pixel width, pin the table to their sum
@@ -382,11 +351,8 @@ export function applyTableState(bodyEl, state) {
     // table instead of squeezing its neighbours; the wrap scrolls horizontally.
     // Until then keep the base width:100% so untouched tables still fill.
     const visible = cols.map((_, c) => c).filter((c) => !hidden[c]);
-    const pinned =
-      visible.length > 0 && visible.every((c) => widths[c] != null);
-    table.style.width = pinned
-      ? visible.reduce((sum, c) => sum + widths[c], 0) + 'px'
-      : '';
+    const pinned = visible.length > 0 && visible.every((c) => widths[c] != null);
+    table.style.width = pinned ? visible.reduce((sum, c) => sum + widths[c], 0) + 'px' : '';
 
     const rail = table.closest('.mp-table-wrap')?.querySelector('.mp-col-rail');
     if (!rail) return;

@@ -2,6 +2,7 @@ import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import CustomSelect from '../CustomSelect';
+
 let host, root, onChange;
 beforeEach(async () => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -31,9 +32,7 @@ afterEach(async () => {
 it('opens, focuses the selected option, and selects with the keyboard', async () => {
   const trigger = host.querySelector('button');
   await act(async () =>
-    trigger.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
-    ),
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })),
   );
   expect(document.activeElement.getAttribute('aria-selected')).toBe('true');
   await act(async () =>
@@ -57,8 +56,6 @@ it('dismisses on Escape and outside pointer events', async () => {
   );
   expect(trigger.getAttribute('aria-expanded')).toBe('false');
   await act(async () => trigger.click());
-  await act(async () =>
-    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })),
-  );
+  await act(async () => document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })));
   expect(trigger.getAttribute('aria-expanded')).toBe('false');
 });

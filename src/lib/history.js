@@ -3,9 +3,7 @@ const DB_NAME = 'mdpv-history';
 const STORE = 'entries';
 
 function normalizeLimit(limit) {
-  return Number.isFinite(limit)
-    ? Math.max(0, Math.floor(limit))
-    : HISTORY_LIMIT;
+  return Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : HISTORY_LIMIT;
 }
 
 // Date.now() collides when two entries are added in the same millisecond, and the
@@ -34,8 +32,7 @@ async function run(mode, fn) {
     const t = db.transaction(STORE, mode);
     const store = t.objectStore(STORE);
     const out = fn(store);
-    t.oncomplete = () =>
-      resolve(out && out.result !== undefined ? out.result : out);
+    t.oncomplete = () => resolve(out && out.result !== undefined ? out.result : out);
     t.onerror = () => reject(t.error);
     t.onabort = () => reject(t.error);
   });
@@ -56,23 +53,16 @@ export function createHistory() {
     async list(limit = HISTORY_LIMIT) {
       try {
         const rows = await run('readonly', rawList);
-        return rows
-          .sort((a, b) => b.rank - a.rank)
-          .slice(0, normalizeLimit(limit));
+        return rows.sort((a, b) => b.rank - a.rank).slice(0, normalizeLimit(limit));
       } catch (err) {
-        if (
-          err &&
-          (err.name === 'SecurityError' || err.name === 'InvalidStateError')
-        )
-          return [];
+        if (err && (err.name === 'SecurityError' || err.name === 'InvalidStateError')) return [];
         throw err;
       }
     },
 
     async add(handle, location, limit = HISTORY_LIMIT) {
       if (!handle || !handle.name) return;
-      const isPaste =
-        handle.kind === 'paste' || typeof handle.text === 'string';
+      const isPaste = handle.kind === 'paste' || typeof handle.text === 'string';
       if (isPaste && (!handle.text || !handle.text.trim())) return;
       await run('readwrite', (store) => {
         const req = store.getAll();

@@ -1,39 +1,32 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import TopBar from './components/TopBar';
-import Picker from './components/Picker';
-import PasteEditor from './components/PasteEditor';
-import Library from './components/Library';
-import Preview from './components/Preview';
 import HistorySection from './components/HistorySection';
-import SettingsPage from './components/SettingsPage';
+import Library from './components/Library';
+import PasteEditor from './components/PasteEditor';
+import Picker from './components/Picker';
+import Preview from './components/Preview';
 import ProcessingStatus from './components/ProcessingStatus';
-import { resolveDocumentLink } from './lib/documentLinks';
-import { createHistory } from './lib/history';
-import { DEFAULT_EXCLUDES, parseRules } from './lib/excludes';
+import SettingsPage from './components/SettingsPage';
+import TopBar from './components/TopBar';
 import { contrastForeground } from './lib/accent';
-import { getPasteTitle, isMarkdownName } from './lib/search';
 import { buildStandaloneHtml, downloadPdf } from './lib/documentExport';
+import { resolveDocumentLink } from './lib/documentLinks';
+import { DEFAULT_EXCLUDES, parseRules } from './lib/excludes';
 import {
-  pickSingleFile,
-  pickFolder,
-  requestPermission,
   listMdFiles,
+  pickFolder,
+  pickSingleFile,
   readFileText,
+  requestPermission,
   saveFileText,
 } from './lib/fs-access';
+import { createHistory } from './lib/history';
+import { getPasteTitle, isMarkdownName } from './lib/search';
 
 const history = createHistory();
 const THEME_KEY = 'mdpv-theme';
 const ACCENT_KEY = 'mdpv-accent';
-const MONO_STACK =
-  'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace';
+const MONO_STACK = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace';
 const FONT_KEY = 'mdpv-editor-font';
 const WIDTH_KEY = 'mdpv-width';
 const VIEWMODE_KEY = 'mdpv-viewmode';
@@ -128,9 +121,7 @@ export default function App() {
     return () => observer.disconnect();
   }, []);
   const [theme, setTheme] = useState(() => loadStored(THEME_KEY, 'system'));
-  const [accent, setAccent] = useState(
-    () => loadStored(ACCENT_KEY, '') || null,
-  );
+  const [accent, setAccent] = useState(() => loadStored(ACCENT_KEY, '') || null);
   const [view, setView] = useState(() =>
     window.location.pathname === '/settings' ? 'settings' : 'picker',
   ); // picker | paste | library | preview | settings
@@ -138,9 +129,7 @@ export default function App() {
   const [files, setFiles] = useState([]);
   const [sortOrder, setSortOrder] = useState(() => {
     const saved = loadStored('mdpv-sort', 'name-asc');
-    return ['name-asc', 'name-desc', 'newest', 'oldest'].includes(saved)
-      ? saved
-      : 'name-asc';
+    return ['name-asc', 'name-desc', 'newest', 'oldest'].includes(saved) ? saved : 'name-asc';
   });
   const documentBackRef = useRef([]);
   const folderScrollRef = useRef(0);
@@ -157,8 +146,7 @@ export default function App() {
   function captureDocumentScroll() {
     return {
       window: window.scrollY,
-      pane:
-        document.querySelector('.preview-page .split-right')?.scrollTop || 0,
+      pane: document.querySelector('.preview-page .split-right')?.scrollTop || 0,
     };
   }
   const savedTextRef = useRef('');
@@ -176,18 +164,10 @@ export default function App() {
   const [libraryStatusHost, setLibraryStatusHost] = useState(null);
   const [indexed, setIndexed] = useState(0);
   const [mode, setMode] = useState('preview'); // preview | edit
-  const [editorFont, setEditorFont] = useState(() =>
-    loadStored(FONT_KEY, MONO_STACK),
-  );
-  const [widthMode, setWidthMode] = useState(() =>
-    loadStored(WIDTH_KEY, 'auto'),
-  );
-  const previewWidth =
-    WIDTH_OPTIONS.find((option) => option.key === widthMode) ||
-    WIDTH_OPTIONS[0];
-  const [viewMode, setViewMode] = useState(() =>
-    loadStored(VIEWMODE_KEY, 'grid'),
-  ); // grid | list
+  const [editorFont, setEditorFont] = useState(() => loadStored(FONT_KEY, MONO_STACK));
+  const [widthMode, setWidthMode] = useState(() => loadStored(WIDTH_KEY, 'auto'));
+  const previewWidth = WIDTH_OPTIONS.find((option) => option.key === widthMode) || WIDTH_OPTIONS[0];
+  const [viewMode, setViewMode] = useState(() => loadStored(VIEWMODE_KEY, 'grid')); // grid | list
   const [scope, setScope] = useState(() => loadStored(SCOPE_KEY, 'name')); // name | content
   const [excludes, setExcludes] = useState(loadExcludes);
   const [query, setQuery] = useState('');
@@ -240,19 +220,18 @@ export default function App() {
     }
   }
 
-  function cancelOperation() {
+  const cancelOperation = useCallback(() => {
     operationIdRef.current += 1;
     foregroundOperationRef.current = null;
     setActivity(null);
-  }
+  }, []);
 
   useEffect(() => {
     function onPopState() {
       cancelOperation();
       const isSettings = window.location.pathname === '/settings';
       if (isSettings) {
-        if (viewRef.current !== 'settings')
-          settingsReturnRef.current = viewRef.current;
+        if (viewRef.current !== 'settings') settingsReturnRef.current = viewRef.current;
         settingsEntryRef.current = Boolean(window.history.state?.mdpvSettings);
         transitionPage(() => setView('settings'), 'forward');
       } else {
@@ -262,7 +241,7 @@ export default function App() {
     }
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  }, [cancelOperation]);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
@@ -368,8 +347,7 @@ export default function App() {
       settingsEntryRef.current = false;
       window.history.back();
     } else {
-      if (window.location.pathname === '/settings')
-        window.history.replaceState({}, '', '/');
+      if (window.location.pathname === '/settings') window.history.replaceState({}, '', '/');
       transitionPage(() => setView(settingsReturnRef.current), 'back');
     }
   }
@@ -438,8 +416,7 @@ export default function App() {
       try {
         t = await readFileText(entry.handle);
       } catch (_) {
-        if (isCurrentOperation(id))
-          setNotice('Could not open the selected file.');
+        if (isCurrentOperation(id)) setNotice('Could not open the selected file.');
         finishOperation(id);
         return;
       }
@@ -476,15 +453,9 @@ export default function App() {
     const target = resolveDocumentLink(href, active?.path || '');
     if (!target) return;
     if (target.error) return setNotice(target.error);
-    if (!folder)
-      return setNotice(
-        'Open the containing folder to follow local document links.',
-      );
+    if (!folder) return setNotice('Open the containing folder to follow local document links.');
     const entry = files.find((file) => file.path === target.path);
-    if (!entry)
-      return setNotice(
-        `Document not found in the opened folder: ${target.path}`,
-      );
+    if (!entry) return setNotice(`Document not found in the opened folder: ${target.path}`);
     if (!confirmLeaveDocument()) return;
     const previous = { entry: active, scroll: captureDocumentScroll() };
     const opened = await openEntry(entry);
@@ -511,8 +482,7 @@ export default function App() {
       persistHistory(handle);
       await loadFolder(handle, handle.name, id);
     } catch (_) {
-      if (isCurrentOperation(id))
-        setNotice('Could not open the selected folder.');
+      if (isCurrentOperation(id)) setNotice('Could not open the selected folder.');
     } finally {
       finishOperation(id);
     }
@@ -535,8 +505,7 @@ export default function App() {
       setText(t);
       setView('preview');
     } catch (_) {
-      if (isCurrentOperation(id))
-        setNotice('Could not open the selected file.');
+      if (isCurrentOperation(id)) setNotice('Could not open the selected file.');
     } finally {
       finishOperation(id);
     }
@@ -552,8 +521,7 @@ export default function App() {
         await loadFolder(handle, handle.name, id);
         return;
       }
-      const file =
-        handle?.kind === 'file' ? await handle.getFile() : fallbackFile;
+      const file = handle?.kind === 'file' ? await handle.getFile() : fallbackFile;
       if (!isCurrentOperation(id)) return;
       if (!file) {
         setNotice('This browser cannot open the dropped folder.');
@@ -655,16 +623,12 @@ export default function App() {
   function transitionView(nextView) {
     if (viewRef.current === 'settings') {
       settingsReturnRef.current = nextView;
-      if (
-        settingsEntryRef.current &&
-        window.location.pathname === '/settings'
-      ) {
+      if (settingsEntryRef.current && window.location.pathname === '/settings') {
         settingsEntryRef.current = false;
         window.history.back();
         return;
       }
-      if (window.location.pathname === '/settings')
-        window.history.replaceState({}, '', '/');
+      if (window.location.pathname === '/settings') window.history.replaceState({}, '', '/');
       transitionPage(() => setView(nextView), 'back');
       return;
     }
@@ -700,10 +664,7 @@ export default function App() {
         setTableState({});
         setText(markdown);
         setMode('preview');
-        persistHistory(
-          { name: h.name, kind: 'paste', text: markdown },
-          h.location,
-        );
+        persistHistory({ name: h.name, kind: 'paste', text: markdown }, h.location);
         transitionView('preview');
         return;
       }
@@ -739,21 +700,14 @@ export default function App() {
   }
 
   async function onSave(markdown) {
-    if (
-      !active ||
-      !active.handle ||
-      typeof active.handle.createWritable !== 'function'
-    )
-      return;
+    if (!active || !active.handle || typeof active.handle.createWritable !== 'function') return;
     try {
       await saveFileText(active.handle, markdown);
       savedTextRef.current = markdown;
       cacheRef.current.set(active.path, markdown);
       setFiles((current) =>
         current.map((file) =>
-          file.path === active.path
-            ? { ...file, lastModified: Date.now() }
-            : file,
+          file.path === active.path ? { ...file, lastModified: Date.now() } : file,
         ),
       );
       setNotice('Saved ✓');
@@ -790,9 +744,7 @@ export default function App() {
   }
 
   const canSave = () =>
-    active &&
-    active.handle &&
-    typeof active.handle.createWritable === 'function';
+    active && active.handle && typeof active.handle.createWritable === 'function';
 
   function pickFont(v) {
     setEditorFont(v);
@@ -806,10 +758,7 @@ export default function App() {
   function cycleWidth() {
     setWidthMode((w) => {
       const next =
-        WIDTH_OPTIONS[
-          (WIDTH_OPTIONS.findIndex((o) => o.key === w) + 1) %
-            WIDTH_OPTIONS.length
-        ];
+        WIDTH_OPTIONS[(WIDTH_OPTIONS.findIndex((o) => o.key === w) + 1) % WIDTH_OPTIONS.length];
       try {
         localStorage.setItem(WIDTH_KEY, next.key);
       } catch (_) {
@@ -856,9 +805,7 @@ export default function App() {
         mermaidHtmlLabels: false,
       });
       const title =
-        new DOMParser()
-          .parseFromString(html, 'text/html')
-          .querySelector('title')?.textContent ||
+        new DOMParser().parseFromString(html, 'text/html').querySelector('title')?.textContent ||
         active?.name ||
         'Untitled document';
       await downloadPdf({ html, title });
@@ -915,10 +862,7 @@ export default function App() {
         />
       </div>
 
-      <div
-        className="app-content"
-        aria-busy={view !== 'library' && Boolean(activity)}
-      >
+      <div className="app-content" aria-busy={view !== 'library' && Boolean(activity)}>
         {view === 'picker' && (
           <Picker
             onPickFile={onPickSingleFile}
@@ -1010,11 +954,7 @@ export default function App() {
       </div>
 
       {showRecents && (
-        <div
-          className="drawer-backdrop"
-          onClick={() => setShowRecents(false)}
-          aria-hidden="true"
-        />
+        <div className="drawer-backdrop" onClick={() => setShowRecents(false)} aria-hidden="true" />
       )}
       <aside
         className={`recents-drawer ${showRecents ? 'open' : ''}`}
@@ -1023,6 +963,7 @@ export default function App() {
         <div className="drawer-header">
           <h2 className="drawer-title">Recent</h2>
           <button
+            type="button"
             className="drawer-close"
             onClick={() => setShowRecents(false)}
             aria-label="Close recent list"
@@ -1045,9 +986,9 @@ export default function App() {
       </aside>
 
       {notice && (
-        <div className="toast" onClick={() => setNotice('')}>
+        <button type="button" className="toast" onClick={() => setNotice('')}>
           {notice}
-        </div>
+        </button>
       )}
     </div>
   );

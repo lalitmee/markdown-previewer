@@ -1,5 +1,5 @@
-import { isMarkdownName } from './search';
 import { shouldExclude } from './excludes';
+import { isMarkdownName } from './search';
 
 export function isFsaSupported() {
   return (
@@ -152,8 +152,7 @@ function dirOf(path) {
 
 function resolveRelFrom(baseDir, src) {
   const clean = String(src || '').split(/[?#]/, 1)[0];
-  if (!clean.trim() || /^(?:[a-z][a-z\d+.-]*:|\/|\\\\)/i.test(clean))
-    return null;
+  if (!clean.trim() || /^(?:[a-z][a-z\d+.-]*:|\/|\\\\)/i.test(clean)) return null;
 
   let decoded;
   try {
@@ -162,8 +161,7 @@ function resolveRelFrom(baseDir, src) {
     return null;
   }
 
-  const parts =
-    `${baseDir ? baseDir + '/' : ''}${decoded.replace(/\\/g, '/')}`.split('/');
+  const parts = `${baseDir ? baseDir + '/' : ''}${decoded.replace(/\\/g, '/')}`.split('/');
   const out = [];
   for (const p of parts) {
     if (!p || p === '.') continue;

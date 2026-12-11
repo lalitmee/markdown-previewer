@@ -20,9 +20,7 @@ function render(viewMode, query = '', scope = 'name') {
 
 it('shows list column headings and aligned placeholders for missing metadata', () => {
   const host = render('list');
-  expect(host.querySelector('.list-heading').textContent).toBe(
-    'DocumentModifiedSize',
-  );
+  expect(host.querySelector('.list-heading').textContent).toBe('DocumentModifiedSize');
   expect(host.querySelector('.file-date').textContent).toBe('—');
   expect(host.querySelector('.file-size').textContent).toBe('—');
   expect(host.querySelector('.snippet')).toBeNull();
@@ -37,7 +35,5 @@ it('retains matching content snippets in list searches', () => {
 it('keeps normal grid excerpts without list headings', () => {
   const host = render('grid');
   expect(host.querySelector('.list-heading')).toBeNull();
-  expect(host.querySelector('.card .snippet').textContent).toContain(
-    'A useful introduction',
-  );
+  expect(host.querySelector('.card .snippet').textContent).toContain('A useful introduction');
 });

@@ -22,9 +22,7 @@ describe('HistorySection', () => {
       );
     });
 
-    const removeButton = container.querySelector(
-      '[aria-label="Remove notes from recent"]',
-    );
+    const removeButton = container.querySelector('[aria-label="Remove notes from recent"]');
     expect(removeButton).not.toBeNull();
 
     await act(async () => removeButton.click());

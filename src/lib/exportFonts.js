@@ -1,8 +1,8 @@
-import regular from '../assets/fonts/GoogleSans-Regular.ttf?inline';
 import bold from '../assets/fonts/GoogleSans-Bold.ttf?inline';
-import italic from '../assets/fonts/GoogleSans-Italic.ttf?inline';
 import boldItalic from '../assets/fonts/GoogleSans-BoldItalic.ttf?inline';
+import italic from '../assets/fonts/GoogleSans-Italic.ttf?inline';
 import license from '../assets/fonts/GoogleSans-OFL.txt?raw';
+import regular from '../assets/fonts/GoogleSans-Regular.ttf?inline';
 
 // Shared offline font bytes for HTML and PDF; loaded only when exporting.
 const faces = [

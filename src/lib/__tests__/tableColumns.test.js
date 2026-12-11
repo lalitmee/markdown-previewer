@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   applyTableState,
   decorateTables,
@@ -27,9 +27,9 @@ describe('table column controls', () => {
     expect(b.querySelectorAll('.mp-resize').length).toBe(3);
     expect(b.querySelectorAll('.mp-hide').length).toBe(3);
     // Guard against an ambiguous icon: must read as "hide".
-    expect(
-      b.querySelector('.mp-hide .material-symbols-outlined').textContent,
-    ).toBe('visibility_off');
+    expect(b.querySelector('.mp-hide .material-symbols-outlined').textContent).toBe(
+      'visibility_off',
+    );
     expect(b.querySelectorAll('colgroup col').length).toBe(3);
     expect(b.querySelector('.mp-table-wrap')).not.toBeNull();
     expect(b.querySelector('.mp-col-rail')).not.toBeNull();
@@ -41,20 +41,14 @@ describe('table column controls', () => {
     const state = toggleColumnHidden({}, 0, 1);
     applyTableState(b, state);
 
-    expect(
-      b.querySelectorAll('thead th')[1].classList.contains('mp-col-hidden'),
-    ).toBe(true);
-    expect(
-      b.querySelectorAll('tbody td')[1].classList.contains('mp-col-hidden'),
-    ).toBe(true);
+    expect(b.querySelectorAll('thead th')[1].classList.contains('mp-col-hidden')).toBe(true);
+    expect(b.querySelectorAll('tbody td')[1].classList.contains('mp-col-hidden')).toBe(true);
     const chip = b.querySelector('.mp-col-rail .mp-chip');
     expect(chip).not.toBeNull();
     expect(chip.textContent).toBe('Qty');
 
     applyTableState(b, toggleColumnHidden(state, 0, 1));
-    expect(
-      b.querySelectorAll('thead th')[1].classList.contains('mp-col-hidden'),
-    ).toBe(false);
+    expect(b.querySelectorAll('thead th')[1].classList.contains('mp-col-hidden')).toBe(false);
     expect(b.querySelector('.mp-col-rail .mp-chip')).toBeNull();
   });
 
@@ -71,11 +65,7 @@ describe('table column controls', () => {
 
     state = toggleColumnHidden(state, 0, 1);
     applyTableState(b, state);
-    expect(chips().map((chip) => chip.textContent)).toEqual([
-      'Name',
-      'Qty',
-      'Notes',
-    ]);
+    expect(chips().map((chip) => chip.textContent)).toEqual(['Name', 'Qty', 'Notes']);
     expect(chips()[0]).toBe(nameChip);
     expect(chips()[2]).toBe(notesChip);
 
@@ -183,9 +173,7 @@ describe('table column controls', () => {
         row.classList.contains('mp-row-filtered'),
       ),
     ).toEqual([true, true, false]);
-    expect(b.querySelector('.mp-table-summary').textContent).toBe(
-      '1 of 3 rows',
-    );
+    expect(b.querySelector('.mp-table-summary').textContent).toBe('1 of 3 rows');
 
     state = setColumnFilter(state, 0, 0, ['A', 'B'], ['A', 'B']);
     state = setColumnFilter(state, 0, 1, ['1', '2'], ['1', '2']);

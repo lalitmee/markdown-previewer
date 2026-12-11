@@ -1,4 +1,5 @@
 # Research: Markdown Export Formats
+
 Generated: 2026-10-19
 
 ## Executive Summary

@@ -62,40 +62,22 @@ const TABLE_FONT_SIZE = TABLE_STYLE.fontSize * PDF_TABLE_SCALE;
 function pdfText(node) {
   if (typeof node === 'string') return node;
   if (Array.isArray(node)) return node.map(pdfText).join('');
-  return node && typeof node === 'object'
-    ? pdfText(node.text ?? node.stack ?? '')
-    : '';
+  return node && typeof node === 'object' ? pdfText(node.text ?? node.stack ?? '') : '';
 }
 
 function pdfTextWidth(node, measure, inherited = {}) {
   if (typeof node === 'string') {
-    return Math.max(
-      0,
-      ...node.split(/\r?\n/).map((line) => measure(line, inherited)),
-    );
+    return Math.max(0, ...node.split(/\r?\n/).map((line) => measure(line, inherited)));
   }
   if (Array.isArray(node))
-    return node.reduce(
-      (sum, part) => sum + pdfTextWidth(part, measure, inherited),
-      0,
-    );
+    return node.reduce((sum, part) => sum + pdfTextWidth(part, measure, inherited), 0);
   if (!node || typeof node !== 'object') return 0;
   const style = { ...inherited };
-  for (const key of [
-    'font',
-    'fontSize',
-    'bold',
-    'italics',
-    'characterSpacing',
-    'fontFeatures',
-  ]) {
+  for (const key of ['font', 'fontSize', 'bold', 'italics', 'characterSpacing', 'fontFeatures']) {
     if (node[key] !== undefined) style[key] = node[key];
   }
   if (Array.isArray(node.stack))
-    return node.stack.reduce(
-      (max, part) => Math.max(max, pdfTextWidth(part, measure, style)),
-      0,
-    );
+    return node.stack.reduce((max, part) => Math.max(max, pdfTextWidth(part, measure, style)), 0);
   return pdfTextWidth(node.text, measure, style);
 }
 
@@ -110,17 +92,11 @@ async function measureAndLayoutPdfTables(content, font) {
     // provideFont is pdfmake's PDFKit adapter (verified against 0.3). Keep this
     // integration isolated and covered by real-font tests when upgrading pdfmake.
     if (typeof document.provideFont !== 'function')
-      throw new Error(
-        'PDF font measurement is not supported by this pdfmake version',
-      );
+      throw new Error('PDF font measurement is not supported by this pdfmake version');
     layoutPdfTables(content, (text, style) => {
       const key = JSON.stringify([text, style]);
       if (!cache.has(key)) {
-        const face = document.provideFont(
-          style.font || font,
-          !!style.bold,
-          !!style.italics,
-        );
+        const face = document.provideFont(style.font || font, !!style.bold, !!style.italics);
         const width = face.widthOfString(
           text,
           style.fontSize || TABLE_FONT_SIZE,
@@ -128,9 +104,7 @@ async function measureAndLayoutPdfTables(content, font) {
         );
         cache.set(
           key,
-          width +
-            (style.characterSpacing || 0) *
-              Math.max(0, Array.from(text).length - 1),
+          width + (style.characterSpacing || 0) * Math.max(0, Array.from(text).length - 1),
         );
       }
       return cache.get(key);
@@ -161,8 +135,7 @@ function layoutPdfTables(nodes, measure, availableWidth = PDF_CONTENT_WIDTH) {
         const cells = rows.map((row) => row[col]);
         const widths = cells.map(
           (cell) =>
-            pdfTextWidth(cell, measure, { fontSize: TABLE_FONT_SIZE }) /
-            (cell?.colSpan || 1),
+            pdfTextWidth(cell, measure, { fontSize: TABLE_FONT_SIZE }) / (cell?.colSpan || 1),
         );
         const maxWidth = widths.reduce((max, width) => Math.max(max, width), 0);
         const compact =
@@ -172,23 +145,21 @@ function layoutPdfTables(nodes, measure, availableWidth = PDF_CONTENT_WIDTH) {
               !/[\r\n]/.test(pdfText(cell)) &&
               Array.from(pdfText(cell)).length <= 20,
           ) && maxWidth <= 100;
-        const headerWordWidth = cells
-          .slice(0, headerRows)
-          .reduce((max, cell) => {
-            if (!cell || cell.colSpan > 1) return max;
-            return pdfText(cell)
-              .split(/\s+/)
-              .reduce(
-                (width, word) =>
-                  Math.max(
-                    width,
-                    pdfTextWidth({ ...cell, text: word }, measure, {
-                      fontSize: TABLE_FONT_SIZE,
-                    }),
-                  ),
-                max,
-              );
-          }, 0);
+        const headerWordWidth = cells.slice(0, headerRows).reduce((max, cell) => {
+          if (!cell || cell.colSpan > 1) return max;
+          return pdfText(cell)
+            .split(/\s+/)
+            .reduce(
+              (width, word) =>
+                Math.max(
+                  width,
+                  pdfTextWidth({ ...cell, text: word }, measure, {
+                    fontSize: TABLE_FONT_SIZE,
+                  }),
+                ),
+              max,
+            );
+        }, 0);
         const minimum = Math.max(
           24,
           Math.min(100, headerWordWidth) + 2,
@@ -202,13 +173,9 @@ function layoutPdfTables(nodes, measure, availableWidth = PDF_CONTENT_WIDTH) {
       const flexible = total - minimumTotal;
       const widths = preferred.map((width, col) => {
         // Only break short labels when the entire schema genuinely cannot fit.
-        if (minimumTotal > budget)
-          return (minimums[col] * budget) / minimumTotal;
+        if (minimumTotal > budget) return (minimums[col] * budget) / minimumTotal;
         if (total > budget)
-          return (
-            minimums[col] +
-            ((width - minimums[col]) / flexible) * (budget - minimumTotal)
-          );
+          return minimums[col] + ((width - minimums[col]) / flexible) * (budget - minimumTotal);
         return width;
       });
       // Keep short data tables compact; give prose the unused page width.
@@ -231,9 +198,7 @@ function layoutPdfTables(nodes, measure, availableWidth = PDF_CONTENT_WIDTH) {
                 : TABLE_STYLE.borderWidth) * PDF_TABLE_SCALE,
         vLineWidth: () => 0,
         hLineColor: (i, table) =>
-          i === table.table.headerRows
-            ? TABLE_STYLE.headerBorder
-            : TABLE_STYLE.border,
+          i === table.table.headerRows ? TABLE_STYLE.headerBorder : TABLE_STYLE.border,
         paddingLeft: () => padding,
         paddingRight: () => padding,
         paddingTop: () => TABLE_STYLE.paddingY * PDF_TABLE_SCALE,
@@ -250,9 +215,7 @@ function layoutPdfTables(nodes, measure, availableWidth = PDF_CONTENT_WIDTH) {
       if (node.table.headerRows && firstBody) {
         const estimatedHeight = Math.max(
           ...firstBody.map(
-            (cell, col) =>
-              Math.ceil((Array.from(pdfText(cell)).length * 6) / widths[col]) *
-              14,
+            (cell, col) => Math.ceil((Array.from(pdfText(cell)).length * 6) / widths[col]) * 14,
           ),
         );
         node.table.keepWithHeaderRows = estimatedHeight < 250 ? 1 : 0;
@@ -260,19 +223,15 @@ function layoutPdfTables(nodes, measure, availableWidth = PDF_CONTENT_WIDTH) {
       for (const [rowIndex, row] of rows.entries()) {
         row.forEach((cell, col) => {
           // Converter TH defaults otherwise override the shared header color.
-          if (rowIndex < (node.table.headerRows || 0))
-            cell.fillColor = TABLE_STYLE.header;
+          if (rowIndex < (node.table.headerRows || 0)) cell.fillColor = TABLE_STYLE.header;
           const span = cell.colSpan || 1;
-          const width = widths
-            .slice(col, col + span)
-            .reduce((sum, value) => sum + value, 0);
+          const width = widths.slice(col, col + span).reduce((sum, value) => sum + value, 0);
           layoutPdfTables([cell], measure, width);
         });
       }
     }
     for (const key of ['stack', 'ul', 'ol', 'columns']) {
-      if (Array.isArray(node[key]))
-        layoutPdfTables(node[key], measure, availableWidth);
+      if (Array.isArray(node[key])) layoutPdfTables(node[key], measure, availableWidth);
     }
   }
 }
@@ -309,21 +268,18 @@ export async function buildStandaloneHtml({
   const heading = content.querySelector('h1')?.textContent.trim();
   const pageTitle = heading || title || 'Untitled document';
 
-  content
-    .querySelectorAll('button, [data-export-ignore]')
-    .forEach((node) => node.remove());
-  content
-    .querySelectorAll('[data-original-src]')
-    .forEach((image) => image.removeAttribute('data-original-src'));
+  content.querySelectorAll('button, [data-export-ignore]').forEach((node) => {
+    node.remove();
+  });
+  content.querySelectorAll('[data-original-src]').forEach((image) => {
+    image.removeAttribute('data-original-src');
+  });
 
   content.querySelectorAll('table').forEach((table, index) => {
     const region = document.createElement('div');
     region.className = 'export-table';
     region.setAttribute('role', 'region');
-    region.setAttribute(
-      'aria-label',
-      table.caption?.textContent.trim() || `Table ${index + 1}`,
-    );
+    region.setAttribute('aria-label', table.caption?.textContent.trim() || `Table ${index + 1}`);
     region.tabIndex = 0;
     const columns = Array.from(table.rows).reduce(
       (max, row) =>
@@ -339,9 +295,7 @@ export async function buildStandaloneHtml({
     const rows = Array.from(table.rows);
     if (
       rows.every((row) =>
-        Array.from(row.cells).every(
-          (cell) => cell.colSpan === 1 && cell.rowSpan === 1,
-        ),
+        Array.from(row.cells).every((cell) => cell.colSpan === 1 && cell.rowSpan === 1),
       )
     ) {
       for (let col = 0; col < columns; col++) {
@@ -353,7 +307,9 @@ export async function buildStandaloneHtml({
               !cell.querySelector('br, pre, table, img'),
           )
         ) {
-          cells.forEach((cell) => cell.setAttribute('data-export-compact', ''));
+          cells.forEach((cell) => {
+            cell.setAttribute('data-export-compact', '');
+          });
         }
       }
     }
@@ -406,17 +362,14 @@ export async function buildPdfDefinition({ html, title, font = 'GoogleSans' }) {
   });
 
   // Scroll regions are an HTML affordance, not PDF content containers.
-  parsed
-    .querySelectorAll('.export-table')
-    .forEach((region) => region.replaceWith(...region.childNodes));
+  parsed.querySelectorAll('.export-table').forEach((region) => {
+    region.replaceWith(...region.childNodes);
+  });
   parsed.querySelectorAll('table').forEach((table) => {
     let headerRows = table.tHead?.rows.length || 0;
     if (!headerRows) {
       for (const row of table.rows) {
-        if (
-          !row.cells.length ||
-          !Array.from(row.cells).every((cell) => cell.tagName === 'TH')
-        )
+        if (!row.cells.length || !Array.from(row.cells).every((cell) => cell.tagName === 'TH'))
           break;
         headerRows++;
       }
@@ -425,10 +378,7 @@ export async function buildPdfDefinition({ html, title, font = 'GoogleSans' }) {
     // GFM emits align attributes; the PDF converter reads CSS text-align only.
     table.querySelectorAll('th[align], td[align]').forEach((cell) => {
       const alignment = cell.getAttribute('align');
-      if (
-        ['left', 'center', 'right'].includes(alignment) &&
-        !cell.style.textAlign
-      ) {
+      if (['left', 'center', 'right'].includes(alignment) && !cell.style.textAlign) {
         cell.style.textAlign = alignment;
       }
     });
@@ -436,16 +386,13 @@ export async function buildPdfDefinition({ html, title, font = 'GoogleSans' }) {
   const headings = parsed.querySelectorAll('h1, h2, h3, h4, h5, h6');
   const converted = htmlToPdfmake(parsed.body.innerHTML, { window });
   const content = Array.isArray(converted) ? converted : [converted];
-  if (parsed.querySelector('table'))
-    await measureAndLayoutPdfTables(content, font);
+  if (parsed.querySelector('table')) await measureAndLayoutPdfTables(content, font);
   content.forEach((node) => {
     if (/^H[1-6]$/.test(node.nodeName)) node.tocItem = true;
   });
   const pdfContent = [
     { text: title, style: 'title' },
-    ...(headings.length > 1
-      ? [{ toc: { title: { text: 'Contents', style: 'tocTitle' } } }]
-      : []),
+    ...(headings.length > 1 ? [{ toc: { title: { text: 'Contents', style: 'tocTitle' } } }] : []),
     ...content,
   ];
   return {

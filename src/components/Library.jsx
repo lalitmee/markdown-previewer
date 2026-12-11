@@ -1,7 +1,9 @@
+/** biome-ignore-all lint/a11y/useSemanticElements: The view selector groups toolbar buttons and uses an accessible group label. */
+/** biome-ignore-all lint/security/noDangerouslySetInnerHtml: The file names and search snippets are escaped before the highlighter inserts mark tags. */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import CustomSelect from './CustomSelect';
 import { createExcerptCache } from '../lib/excerpt';
 import { escapeHtml, findSnippet, highlightSnippet } from '../lib/search';
+import CustomSelect from './CustomSelect';
 
 function duplicateFolderPaths(files) {
   const groups = new Map();
@@ -25,8 +27,7 @@ function duplicateFolderPaths(files) {
       for (let depth = 1; depth <= parts.length; depth++) {
         const suffix = parts.slice(-depth).join('/');
         const isUnique = folders.every(
-          (other, otherIndex) =>
-            otherIndex === index || other.slice(-depth).join('/') !== suffix,
+          (other, otherIndex) => otherIndex === index || other.slice(-depth).join('/') !== suffix,
         );
         if (isUnique) {
           paths.set(group[index].path, suffix + '/');
@@ -53,10 +54,7 @@ export default function Library({
   onStatusMount,
 }) {
   // Folder loads replace the source Map; release excerpts from the old folder.
-  const excerptCache = useMemo(
-    () => ({ source: cache, get: createExcerptCache() }),
-    [cache],
-  );
+  const excerptCache = useMemo(() => ({ source: cache, get: createExcerptCache() }), [cache]);
   const layoutRef = useRef(null);
   useEffect(() => {
     function closeOutside(event) {
@@ -74,9 +72,7 @@ export default function Library({
   }, []);
   const [layout, setLayout] = useState(() => {
     try {
-      const stored = JSON.parse(
-        localStorage.getItem('mdpv-library-layout') || '{}',
-      );
+      const stored = JSON.parse(localStorage.getItem('mdpv-library-layout') || '{}');
       return {
         columns: ['auto', '2', '3', '4', '5', '6'].includes(stored.columns)
           ? stored.columns
@@ -101,9 +97,7 @@ export default function Library({
   const q = (query || '').trim().toLowerCase();
   const byName = scope !== 'content';
   const filtered = q
-    ? files.filter((f) =>
-        (byName ? f.name : cache.get(f.path) || '').toLowerCase().includes(q),
-      )
+    ? files.filter((f) => (byName ? f.name : cache.get(f.path) || '').toLowerCase().includes(q))
     : files;
   const shown = [...filtered].sort((a, b) => {
     if (!sortOrder) return 0;
@@ -123,6 +117,7 @@ export default function Library({
 
   const body = (f, name, snip) => (
     <button
+      type="button"
       key={f.path}
       className={viewMode === 'list' ? 'list-row' : 'card'}
       onClick={() => onOpen(f)}
@@ -133,21 +128,14 @@ export default function Library({
         <span className="fname" dangerouslySetInnerHTML={{ __html: name }} />
         <span className="folder-path">
           {folderPaths.get(f.path) ||
-            (f.path.includes('/')
-              ? f.path.slice(0, f.path.lastIndexOf('/') + 1)
-              : './')}
+            (f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/') + 1) : './')}
         </span>
       </span>
-      {snip && (
-        <span className="snippet" dangerouslySetInnerHTML={{ __html: snip }} />
-      )}
+      {snip && <span className="snippet" dangerouslySetInnerHTML={{ __html: snip }} />}
       {(viewMode === 'list' || f.lastModified != null || f.size != null) && (
         <span className="file-meta">
           {f.lastModified != null ? (
-            <time
-              dateTime={new Date(f.lastModified).toISOString()}
-              title="Last modified"
-            >
+            <time dateTime={new Date(f.lastModified).toISOString()} title="Last modified">
               {new Date(f.lastModified).toLocaleDateString(undefined, {
                 year: 'numeric',
                 month: 'short',
@@ -155,10 +143,7 @@ export default function Library({
               })}
             </time>
           ) : viewMode === 'list' ? (
-            <span
-              className="file-date"
-              aria-label="Modification date unavailable"
-            >
+            <span className="file-date" title="Modification date unavailable">
               —
             </span>
           ) : null}
@@ -167,12 +152,10 @@ export default function Library({
           )}
           {f.size != null ? (
             <span className="file-size">
-              {f.size < 1024
-                ? `${f.size} B`
-                : `${(f.size / 1024).toFixed(1)} KB`}
+              {f.size < 1024 ? `${f.size} B` : `${(f.size / 1024).toFixed(1)} KB`}
             </span>
           ) : viewMode === 'list' ? (
-            <span className="file-size" aria-label="File size unavailable">
+            <span className="file-size" title="File size unavailable">
               —
             </span>
           ) : null}
@@ -191,10 +174,7 @@ export default function Library({
           <p className="result-count">
             {folderName && (
               <span className="crumb">
-                <span
-                  className="material-symbols-outlined crumb-ico"
-                  aria-hidden="true"
-                >
+                <span className="material-symbols-outlined crumb-ico" aria-hidden="true">
                   folder
                 </span>
                 {folderName}
@@ -277,9 +257,7 @@ export default function Library({
                 <input
                   type="checkbox"
                   checked={layout.excerpts}
-                  onChange={(event) =>
-                    updateLayout('excerpts', event.target.checked)
-                  }
+                  onChange={(event) => updateLayout('excerpts', event.target.checked)}
                 />
                 Document excerpts
               </label>
@@ -288,6 +266,7 @@ export default function Library({
           <div className="view-toggle" role="group" aria-label="File list view">
             {['grid', 'list'].map((value) => (
               <button
+                type="button"
                 key={value}
                 className={viewMode === value ? 'active' : ''}
                 aria-label={value === 'grid' ? 'Grid view' : 'List view'}
@@ -306,8 +285,7 @@ export default function Library({
         aria-busy={Boolean(activity)}
         data-columns={layout.columns}
         style={{
-          '--library-columns':
-            layout.columns === 'auto' ? undefined : layout.columns,
+          '--library-columns': layout.columns === 'auto' ? undefined : layout.columns,
         }}
         className={viewMode === 'list' ? 'list-view' : 'file-grid'}
       >
@@ -323,10 +301,7 @@ export default function Library({
           const snip =
             q && !byName
               ? highlightSnippet(findSnippet(t, q), q)
-              : viewMode !== 'list' &&
-                  !q &&
-                  layout.excerpts &&
-                  layout.density !== 'compact'
+              : viewMode !== 'list' && !q && layout.excerpts && layout.density !== 'compact'
                 ? excerptCache.get(f.path, t)
                 : '';
           const name =

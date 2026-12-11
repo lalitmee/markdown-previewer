@@ -37,12 +37,9 @@ export function shouldExclude(relPath, rules) {
 export function validateDraft(value, type, rules) {
   const v = String(value || '').trim();
   if (!v) return 'Enter a name or pattern.';
-  if (type === 'name' && v.includes('/'))
-    return 'Use Regex for patterns containing "/".';
-  if (type === 'regex' && !isValidRegex(v))
-    return 'That is not a valid regular expression.';
-  if (rules.some((r) => r.type === type && r.value === v))
-    return 'That rule already exists.';
+  if (type === 'name' && v.includes('/')) return 'Use Regex for patterns containing "/".';
+  if (type === 'regex' && !isValidRegex(v)) return 'That is not a valid regular expression.';
+  if (rules.some((r) => r.type === type && r.value === v)) return 'That rule already exists.';
   return null;
 }
 

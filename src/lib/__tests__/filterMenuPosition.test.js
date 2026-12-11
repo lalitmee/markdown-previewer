@@ -40,8 +40,6 @@ describe('filter menu position', () => {
     expect(position.left).toBe(16);
     expect(position.width).toBe(248);
     expect(position.top).toBeGreaterThanOrEqual(16);
-    expect(position.top + position.maxHeight).toBeLessThanOrEqual(
-      narrow.height - 16,
-    );
+    expect(position.top + position.maxHeight).toBeLessThanOrEqual(narrow.height - 16);
   });
 });

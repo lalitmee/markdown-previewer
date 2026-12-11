@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest';
-import { parsePlan, planToHtml } from '../plan';
+import { describe, expect, it } from 'vitest';
 import { renderMarkdown } from '../markdown';
+import { parsePlan, planToHtml } from '../plan';
 
 const PLAN = `name: Cart wishlist icon fix
 overview: The shopping bag wishlist icon is not controlled by a standalone wishlist flag.
@@ -25,8 +25,7 @@ describe('parsePlan', () => {
     expect(p.todos).toHaveLength(3);
     expect(p.todos[0]).toEqual({
       id: 'rc-pdp-experiment',
-      content:
-        'Add SEARCH_INP_ON_CART to remote-config/pdp/experiments/config.json',
+      content: 'Add SEARCH_INP_ON_CART to remote-config/pdp/experiments/config.json',
       status: 'pending',
     });
     expect(p.todos[2].status).toBe('completed');
@@ -39,9 +38,7 @@ describe('parsePlan', () => {
   });
 
   it('captures content after the todos block as rest', () => {
-    const p = parsePlan(
-      PLAN + '\n\n## Next steps\n- File a follow-up for Safari support.',
-    );
+    const p = parsePlan(PLAN + '\n\n## Next steps\n- File a follow-up for Safari support.');
     expect(p.rest).toContain('## Next steps');
     expect(p.rest).toContain('Safari support');
   });
@@ -81,9 +78,7 @@ isProject: false`);
 describe('planToHtml', () => {
   it('renders h1 title, overview and status boxes', () => {
     const html = planToHtml(parsePlan(PLAN));
-    expect(html).toContain(
-      '<h1 class="plan-title">Cart wishlist icon fix</h1>',
-    );
+    expect(html).toContain('<h1 class="plan-title">Cart wishlist icon fix</h1>');
     expect(html).toContain('plan-overview');
     expect(html).toContain('check_box_outline_blank');
     expect(html).toContain('indeterminate_check_box');

@@ -8,9 +8,7 @@ export function positionFilterMenu(anchor, container, menu) {
   const left = Math.max(
     INSET,
     Math.min(
-      leftAligned + width <= container.width - INSET
-        ? leftAligned
-        : rightAligned,
+      leftAligned + width <= container.width - INSET ? leftAligned : rightAligned,
       container.width - width - INSET,
     ),
   );

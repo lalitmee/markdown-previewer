@@ -6,7 +6,7 @@ export default function HistorySection({ history, onOpen, onRemove }) {
       <div className="history-list">
         {history.map((h) => (
           <div key={h.name + '-' + h.kind} className="history-item">
-            <button className="history-open" onClick={() => onOpen(h)}>
+            <button type="button" className="history-open" onClick={() => onOpen(h)}>
               <span className="material-symbols-outlined h-ico">
                 {h.kind === 'directory'
                   ? 'folder'
@@ -24,6 +24,7 @@ export default function HistorySection({ history, onOpen, onRemove }) {
               )}
             </button>
             <button
+              type="button"
               className="history-remove"
               onClick={() => onRemove(h)}
               title={'Remove ' + h.name + ' from recent'}

@@ -1,7 +1,7 @@
 import DOMPurify from 'dompurify';
 import { marked } from 'marked';
-import { escapeHtml } from './search';
 import { parsePlan, planToHtml } from './plan';
+import { escapeHtml } from './search';
 
 let initializedMermaidConfig = null;
 
@@ -54,18 +54,14 @@ const DIAGRAM_TYPES = [
   'kanban',
 ];
 const DIAGRAM_TYPE_RE = new RegExp(`^(${DIAGRAM_TYPES.join('|')})\\s`, 'i');
-const DIAGRAM_LINE_RE =
-  /-->|==>|\.->|--x|--o|o--|~~~|->>|:::|\["|\[\{|\[\(|^\s*\w+\s*[[({]/;
+const DIAGRAM_LINE_RE = /-->|==>|\.->|--x|--o|o--|~~~|->>|:::|\["|\[\{|\[\(|^\s*\w+\s*[[({]/;
 
 export function extractMermaidFences(src) {
   const diagrams = [];
-  let text = String(src).replace(
-    /```mermaid[ \t]*\r?\n([\s\S]*?)```/g,
-    (m, code) => {
-      diagrams.push(code.trim());
-      return '\n\n@@MERMAID_' + (diagrams.length - 1) + '@@\n\n';
-    },
-  );
+  let text = String(src).replace(/```mermaid[ \t]*\r?\n([\s\S]*?)```/g, (m, code) => {
+    diagrams.push(code.trim());
+    return '\n\n@@MERMAID_' + (diagrams.length - 1) + '@@\n\n';
+  });
 
   // Bare, unfenced diagrams: a line starting with a diagram type, followed by
   // node/edge syntax. Expands across blank lines while the next content still
@@ -73,7 +69,7 @@ export function extractMermaidFences(src) {
   const lines = text.split('\n');
   const out = [];
   let inFence = false;
-  for (let i = 0; i < lines.length;) {
+  for (let i = 0; i < lines.length; ) {
     const trimmed = lines[i].trim();
     const isFence = /^(```+|~~~+)/.test(trimmed);
     if (isFence) {
@@ -107,11 +103,7 @@ export function extractMermaidFences(src) {
       i++;
       continue;
     }
-    if (
-      !inFence &&
-      DIAGRAM_TYPE_RE.test(trimmed) &&
-      trimmed.split(/\s+/).length >= 2
-    ) {
+    if (!inFence && DIAGRAM_TYPE_RE.test(trimmed) && trimmed.split(/\s+/).length >= 2) {
       const blockLines = [lines[i]];
       let j = i + 1;
       let diagramLine = false;
@@ -156,10 +148,7 @@ export async function renderMarkdown(text, theme = 'light', options = {}) {
   const plan = parsePlan(text);
   if (plan) {
     let html = DOMPurify.sanitize(planToHtml(plan));
-    if (plan.rest)
-      html += DOMPurify.sanitize(
-        marked.parse(plan.rest, { gfm: true, breaks: true }),
-      );
+    if (plan.rest) html += DOMPurify.sanitize(marked.parse(plan.rest, { gfm: true, breaks: true }));
     return addHeadingIds(html);
   }
   const { text: body, diagrams } = extractMermaidFences(text);
@@ -173,8 +162,7 @@ export async function renderMarkdown(text, theme = 'light', options = {}) {
       startOnLoad: false,
       theme: theme === 'dark' ? 'dark' : 'default',
     };
-    if (options.htmlLabels !== undefined)
-      config.htmlLabels = options.htmlLabels;
+    if (options.htmlLabels !== undefined) config.htmlLabels = options.htmlLabels;
     const configKey = JSON.stringify(config);
     if (initializedMermaidConfig !== configKey) {
       mermaidLib.initialize(config);
@@ -186,10 +174,7 @@ export async function renderMarkdown(text, theme = 'light', options = {}) {
   for (let i = 0; i < diagrams.length; i++) {
     const key = '@@MERMAID_' + i + '@@';
     try {
-      const r = await mermaidLib.render(
-        'mdpv-m-' + i + '-' + theme,
-        diagrams[i],
-      );
+      const r = await mermaidLib.render('mdpv-m-' + i + '-' + theme, diagrams[i]);
       const svg = r && r.svg ? r.svg : '';
       replacements[key] = svg
         ? '<div class="mdiagram">' + svg + '</div>'

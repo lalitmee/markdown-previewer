@@ -1,12 +1,7 @@
+/** biome-ignore-all lint/a11y/noStaticElementInteractions: The wrapper manages keyboard navigation and tracks focus across its button and listbox. */
 import { useEffect, useId, useRef, useState } from 'react';
 
-export default function CustomSelect({
-  label,
-  value,
-  options,
-  onChange,
-  icon,
-}) {
+export default function CustomSelect({ label, value, options, onChange, icon }) {
   const [open, setOpen] = useState(false);
   const root = useRef(null);
   const trigger = useRef(null);
@@ -45,8 +40,7 @@ export default function CustomSelect({
         ? 0
         : event.key === 'End'
           ? items.length - 1
-          : (current + (event.key === 'ArrowDown' ? 1 : -1) + items.length) %
-            items.length;
+          : (current + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
     items[next]?.focus();
   }
   return (
@@ -79,12 +73,7 @@ export default function CustomSelect({
         </span>
       </button>
       {open && (
-        <div
-          className="custom-select-options"
-          role="listbox"
-          aria-label={label}
-          id={id}
-        >
+        <div className="custom-select-options" role="listbox" aria-label={label} id={id}>
           {options.map((option) => (
             <button
               type="button"

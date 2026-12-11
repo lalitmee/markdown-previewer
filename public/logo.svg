@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <title>Markdown Previewer</title>
   <rect x="6" y="6" width="116" height="116" rx="28" fill="#FAFAF9" stroke="#E5E5E5" stroke-width="2" />
   <g stroke-linecap="round">
     <path d="M9 36h110M9 57h110M9 78h110M9 99h110" stroke="#D4D4D5" stroke-width="2" />

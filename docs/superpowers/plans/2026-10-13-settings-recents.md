@@ -30,10 +30,12 @@
 ### Task 1: Configurable IndexedDB history cap
 
 **Files:**
+
 - Modify: `src/lib/history.js`
 - Test: `src/lib/__tests__/history.test.js`
 
 **Interfaces:**
+
 - Consumes: existing `createHistory()` API and `HISTORY_LIMIT` constant.
 - Produces: `createHistory()` methods `list(limit = HISTORY_LIMIT)`, `add(handle, location, limit = HISTORY_LIMIT)`, and `trim(limit = HISTORY_LIMIT)`. `trim` deletes entries after the newest `limit` and returns the retained sorted rows.
 
@@ -46,6 +48,7 @@
 ### Task 2: Settings URL and stable header navigation
 
 **Files:**
+
 - Modify: `src/App.jsx`
 - Modify: `src/components/TopBar.jsx`
 - Modify: `src/components/SettingsPage.jsx`
@@ -54,6 +57,7 @@
 - Test: add focused App navigation coverage using the existing test setup if one exists; otherwise verify manually in the Vite preview.
 
 **Interfaces:**
+
 - Consumes: existing `view` state, `openSettings`/`closeSettings`, `TopBar` callback props.
 - Produces: Settings route synchronization with `window.location.pathname`; Settings action remains rendered on Settings view, and activation returns to `/` and the prior app view. Back/Forward and initial `/settings` load synchronize the view.
 
@@ -67,12 +71,14 @@
 ### Task 3: User-configurable Recents limit
 
 **Files:**
+
 - Modify: `src/App.jsx`
 - Modify: `src/components/SettingsPage.jsx`
 - Test: `src/components/__tests__/SettingsPage.test.jsx`
 - Test: `src/lib/__tests__/history.test.js`
 
 **Interfaces:**
+
 - Consumes: Task 1 `history.list(limit)`, `history.add(handle, location, limit)`, and `history.trim(limit)`.
 - Produces: Settings control with accessible label “Recent items limit”, options 5, 10, 20, 50; selection persisted under `mdpv-history-limit`, default 20.
 
@@ -87,6 +93,7 @@
 ### Task 4: Production-like verification
 
 **Files:**
+
 - No planned source changes unless verification reveals a defect.
 
 - [ ] **Step 1: Run** `npm test` and `npm run build`; both must pass.

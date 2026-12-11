@@ -1,4 +1,10 @@
+/** biome-ignore-all lint/a11y/noStaticElementInteractions: Pointer interactions support backdrop dismissal and table resizing inside a keyboard-accessible dialog. */
+/** biome-ignore-all lint/a11y/useKeyWithClickEvents: The table body delegates activation from native buttons and links. */
+/** biome-ignore-all lint/a11y/useSemanticElements: The floating filter controls form a labeled ARIA group. */
+/** biome-ignore-all lint/correctness/useExhaustiveDependencies: DOM effects rerun when the table markup changes or the filter switches columns. */
+/** biome-ignore-all lint/security/noDangerouslySetInnerHtml: The table markup is copied from the existing sanitized Markdown preview. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { positionFilterMenu } from '../lib/filterMenuPosition';
 import {
   applyTableState,
   decorateTables,
@@ -9,7 +15,6 @@ import {
   setColumnWidths,
   toggleColumnHidden,
 } from '../lib/tableColumns';
-import { positionFilterMenu } from '../lib/filterMenuPosition';
 
 export default function TableModal({
   tableHtml,
@@ -40,9 +45,7 @@ export default function TableModal({
 
   function requestClose() {
     if (closingRef.current) return;
-    if (
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === false
-    ) {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === false) {
       closingRef.current = true;
       setIsClosing(true);
       closeTimerRef.current = window.setTimeout(onClose, 180);
@@ -77,14 +80,11 @@ export default function TableModal({
     const hiddenCount = Object.keys(currentView.hidden || {}).length;
     if (countRef.current)
       countRef.current.textContent = `${shown} of ${rows.length} rows${
-        hiddenCount
-          ? ` · ${hiddenCount} column${hiddenCount === 1 ? '' : 's'} hidden`
-          : ''
+        hiddenCount ? ` · ${hiddenCount} column${hiddenCount === 1 ? '' : 's'} hidden` : ''
       }`;
     if (!heightLockedRef.current && dialogRef.current) {
       const dialog = dialogRef.current;
-      const availableHeight =
-        window.innerHeight - (window.innerWidth <= 600 ? 16 : 32);
+      const availableHeight = window.innerHeight - (window.innerWidth <= 600 ? 16 : 32);
       const naturalHeight = dialog.offsetHeight;
       dialog.style.height = `${Math.min(availableHeight, Math.max(360, naturalHeight))}px`;
       dialog.classList.add('table-dialog-locked');
@@ -105,33 +105,25 @@ export default function TableModal({
       dialogRef.current.getBoundingClientRect(),
       menuRef.current.getBoundingClientRect(),
     );
-    setMenu((current) =>
-      current?.anchor === anchor ? { ...current, ...position } : current,
-    );
+    setMenu((current) => (current?.anchor === anchor ? { ...current, ...position } : current));
   }, [menu]);
 
   useEffect(() => {
     if (!menu) return;
     const closeOnOutsideClick = (event) => {
-      if (
-        !menuRef.current?.contains(event.target) &&
-        !event.target.closest('.mp-filter')
-      ) {
+      if (!menuRef.current?.contains(event.target) && !event.target.closest('.mp-filter')) {
         setMenu(null);
       }
     };
     document.addEventListener('pointerdown', closeOnOutsideClick);
-    return () =>
-      document.removeEventListener('pointerdown', closeOnOutsideClick);
+    return () => document.removeEventListener('pointerdown', closeOnOutsideClick);
   }, [menu]);
 
   useEffect(() => {
     if (!menuOpen) return;
     const reposition = () =>
       setMenu((current) =>
-        current
-          ? { ...current, left: null, top: null, maxHeight: undefined }
-          : current,
+        current ? { ...current, left: null, top: null, maxHeight: undefined } : current,
       );
     window.addEventListener('resize', reposition);
     return () => window.removeEventListener('resize', reposition);
@@ -178,22 +170,16 @@ export default function TableModal({
       const width = Math.round(th.getBoundingClientRect().width);
       if (width > 0) freeze[index] = width;
     });
-    const startWidth =
-      freeze[colIndex] ?? handle.parentElement.getBoundingClientRect().width;
+    const startWidth = freeze[colIndex] ?? handle.parentElement.getBoundingClientRect().width;
     setTableState((state) => setColumnWidths(state, tableIndex, freeze));
     const scroller = handle.closest('.mp-table-scroll');
-    const visibleHeaders = Array.from(
-      table.querySelectorAll('thead th'),
-    ).filter((th) => !th.classList.contains('mp-col-hidden'));
+    const visibleHeaders = Array.from(table.querySelectorAll('thead th')).filter(
+      (th) => !th.classList.contains('mp-col-hidden'),
+    );
     const isLast = visibleHeaders.at(-1) === handle.closest('th');
     const onMove = (moveEvent) => {
       setTableState((state) =>
-        setColumnWidth(
-          state,
-          tableIndex,
-          colIndex,
-          startWidth + moveEvent.clientX - startX,
-        ),
+        setColumnWidth(state, tableIndex, colIndex, startWidth + moveEvent.clientX - startX),
       );
       requestAnimationFrame(() => {
         if (!scroller?.isConnected) return;
@@ -221,9 +207,7 @@ export default function TableModal({
   function onTableClick(event) {
     const toggle = event.target.closest('.mp-hide, .mp-chip');
     if (toggle) {
-      setTableState((state) =>
-        toggleColumnHidden(state, tableIndex, Number(toggle.dataset.c)),
-      );
+      setTableState((state) => toggleColumnHidden(state, tableIndex, Number(toggle.dataset.c)));
       return;
     }
     const filter = event.target.closest('.mp-filter');
@@ -255,13 +239,7 @@ export default function TableModal({
 
   function applyFilter() {
     setTableState((state) =>
-      setColumnFilter(
-        state,
-        tableIndex,
-        menu.colIndex,
-        [...menu.selected],
-        menu.options,
-      ),
+      setColumnFilter(state, tableIndex, menu.colIndex, [...menu.selected], menu.options),
     );
     menu.anchor.focus();
     setMenu(null);
@@ -269,13 +247,7 @@ export default function TableModal({
 
   function clearFilter() {
     setTableState((state) =>
-      setColumnFilter(
-        state,
-        tableIndex,
-        menu.colIndex,
-        menu.options,
-        menu.options,
-      ),
+      setColumnFilter(state, tableIndex, menu.colIndex, menu.options, menu.options),
     );
     menu.anchor.focus();
     setMenu(null);
@@ -318,11 +290,7 @@ export default function TableModal({
             <p>Filter rows, resize columns, or hide columns.</p>
           </div>
           <div className="table-dialog-actions">
-            <span
-              className="table-dialog-count"
-              ref={countRef}
-              aria-live="polite"
-            />
+            <span className="table-dialog-count" ref={countRef} aria-live="polite" />
             <div className="mp-filter-search table-dialog-search">
               <span className="material-symbols-outlined" aria-hidden="true">
                 search
@@ -336,11 +304,7 @@ export default function TableModal({
               />
             </div>
             {hasCustomizations && (
-              <button
-                className="table-dialog-reset"
-                type="button"
-                onClick={resetTable}
-              >
+              <button className="table-dialog-reset" type="button" onClick={resetTable}>
                 <span className="material-symbols-outlined" aria-hidden="true">
                   restart_alt
                 </span>
@@ -426,18 +390,13 @@ export default function TableModal({
                     ? 'check_box_outline_blank'
                     : 'check_box'}
                 </span>
-                {menu.selected.size === menu.options.length
-                  ? 'Select none'
-                  : 'Select all'}
+                {menu.selected.size === menu.options.length ? 'Select none' : 'Select all'}
               </button>
             </div>
             <div className="mp-filter-values">
               {visibleOptions?.length ? (
                 visibleOptions.map((value) => (
-                  <label
-                    key={value}
-                    className={menu.selected.has(value) ? 'is-selected' : ''}
-                  >
+                  <label key={value} className={menu.selected.has(value) ? 'is-selected' : ''}>
                     <input
                       type="checkbox"
                       checked={menu.selected.has(value)}

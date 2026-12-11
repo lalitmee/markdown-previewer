@@ -23,12 +23,10 @@ beforeEach(() => {
   revokeObjectURL = vi.fn();
   downloadedFilename = '';
   anchorWasConnected = false;
-  anchorClick = vi
-    .spyOn(HTMLAnchorElement.prototype, 'click')
-    .mockImplementation(function () {
-      downloadedFilename = this.download;
-      anchorWasConnected = this.isConnected;
-    });
+  anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () {
+    downloadedFilename = this.download;
+    anchorWasConnected = this.isConnected;
+  });
   Object.defineProperty(URL, 'createObjectURL', {
     configurable: true,
     value: createObjectURL,
@@ -75,41 +73,27 @@ it('adds an accessible download control for each image and diagram', async () =>
       '<div class="mdiagram"><svg><title>Two</title></svg></div>',
   );
 
-  expect(
-    host.querySelector('[aria-label="Download image: cover.png"]'),
-  ).not.toBeNull();
-  expect(
-    host.querySelector('[aria-label="Download diagram 1 as SVG"]'),
-  ).not.toBeNull();
-  expect(
-    host.querySelector('[aria-label="Download diagram 2 as SVG"]'),
-  ).not.toBeNull();
+  expect(host.querySelector('[aria-label="Download image: cover.png"]')).not.toBeNull();
+  expect(host.querySelector('[aria-label="Download diagram 1 as SVG"]')).not.toBeNull();
+  expect(host.querySelector('[aria-label="Download diagram 2 as SVG"]')).not.toBeNull();
 });
 
 it('downloads the original image using its source filename', async () => {
-  await render(
-    '<img src="data:image/png;base64,aGVsbG8=" data-original-src="images/cover.png">',
-  );
+  await render('<img src="data:image/png;base64,aGVsbG8=" data-original-src="images/cover.png">');
 
-  await act(async () =>
-    host.querySelector('[aria-label="Download image: cover.png"]').click(),
-  );
+  await act(async () => host.querySelector('[aria-label="Download image: cover.png"]').click());
 
   expect(createObjectURL).toHaveBeenCalledOnce();
   expect(anchorClick).toHaveBeenCalledOnce();
   expect(downloadedFilename).toBe('cover.png');
   expect(anchorWasConnected).toBe(true);
-  await vi.waitFor(() =>
-    expect(revokeObjectURL).toHaveBeenCalledWith('blob:download'),
-  );
+  await vi.waitFor(() => expect(revokeObjectURL).toHaveBeenCalledWith('blob:download'));
 });
 
 it('downloads a Mermaid diagram as an SVG with a numbered filename', async () => {
   await render('<div class="mdiagram"><svg><title>Diagram</title></svg></div>');
 
-  await act(async () =>
-    host.querySelector('[aria-label="Download diagram 1 as SVG"]').click(),
-  );
+  await act(async () => host.querySelector('[aria-label="Download diagram 1 as SVG"]').click());
 
   expect(createObjectURL).toHaveBeenCalledOnce();
   const blob = createObjectURL.mock.calls[0][0];
@@ -125,31 +109,22 @@ it('downloads a Mermaid diagram as an SVG with a numbered filename', async () =>
 
 it('reports a remote image download failure without opening it', async () => {
   const onNotice = vi.fn();
-  vi.stubGlobal(
-    'fetch',
-    vi.fn().mockRejectedValue(new TypeError('CORS blocked')),
-  );
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('CORS blocked')));
   await render(
     '<img src="https://example.test/cover.png" data-original-src="https://example.test/cover.png">',
     onNotice,
   );
 
-  await act(async () =>
-    host.querySelector('[aria-label="Download image: cover.png"]').click(),
-  );
+  await act(async () => host.querySelector('[aria-label="Download image: cover.png"]').click());
 
-  expect(onNotice).toHaveBeenCalledWith(
-    "Can't download this image from its source",
-  );
+  expect(onNotice).toHaveBeenCalledWith("Can't download this image from its source");
   expect(anchorClick).not.toHaveBeenCalled();
 });
 
 it('does not open the diagram zoom when its download control is clicked', async () => {
   await render('<div class="mdiagram"><svg><title>Diagram</title></svg></div>');
 
-  await act(async () =>
-    host.querySelector('[aria-label="Download diagram 1 as SVG"]').click(),
-  );
+  await act(async () => host.querySelector('[aria-label="Download diagram 1 as SVG"]').click());
 
   expect(host.querySelector('.zoom-dialog')).toBeNull();
 });

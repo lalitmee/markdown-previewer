@@ -1,8 +1,8 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
 import pdfMake from 'pdfmake/build/pdfmake.js';
+import { describe, expect, it } from 'vitest';
 import { buildPdfDefinition, buildStandaloneHtml } from '../documentExport';
 
 function table(headers, rows) {
@@ -24,8 +24,7 @@ async function render(html) {
   });
   const buffer = await pdfMake.createPdf(definition).getBuffer();
   expect(buffer.toString('ascii', 0, 5)).toBe('%PDF-');
-  const pages =
-    buffer.toString('latin1').match(/\/Type \/Page\b/g)?.length || 0;
+  const pages = buffer.toString('latin1').match(/\/Type \/Page\b/g)?.length || 0;
   return { definition, pages };
 }
 
@@ -46,8 +45,7 @@ describe('repository visual-testing samples', () => {
       const { definition, pages } = await render(html);
       expect(findTable(definition.content)).toBeDefined();
       expect(pages).toBeGreaterThan(0);
-      if (name.startsWith('04-') || name.startsWith('05-'))
-        expect(pages).toBeGreaterThan(1);
+      if (name.startsWith('04-') || name.startsWith('05-')) expect(pages).toBeGreaterThan(1);
     },
     20000,
   );
@@ -93,10 +91,7 @@ describe('font-aware PDF table sizing', () => {
       }
       pdfMake.addVirtualFileSystem(virtualFiles);
       pdfMake.addFonts({ [font]: family });
-      const text = readFileSync(
-        join(samplesDirectory, 'font-comparison/source.md'),
-        'utf8',
-      );
+      const text = readFileSync(join(samplesDirectory, 'font-comparison/source.md'), 'utf8');
       const html = await buildStandaloneHtml({ text });
       const definition = await buildPdfDefinition({
         html,
@@ -110,9 +105,7 @@ describe('font-aware PDF table sizing', () => {
       for (const col of [0, 2, 3]) {
         const cell = node.table.body[0][col];
         expect(cell.positions).toHaveLength(1);
-        expect(node.table.widths[col]._calcWidth).toBeGreaterThanOrEqual(
-          cell._maxWidth,
-        );
+        expect(node.table.widths[col]._calcWidth).toBeGreaterThanOrEqual(cell._maxWidth);
       }
       expect(node.table.body[2][1].positions.length).toBeGreaterThan(1);
       const owner = node.table.body[0][3];
@@ -153,10 +146,7 @@ describe('real PDF table rendering', () => {
     const token = 'W'.repeat(180);
     const url = `https://example.com/${'reference'.repeat(20)}`;
     const { definition } = await render(
-      table(
-        ['ID', 'Reference', 'State'],
-        [['1', `<a href="${url}">${token}</a>`, 'Ready']],
-      ),
+      table(['ID', 'Reference', 'State'], [['1', `<a href="${url}">${token}</a>`, 'Ready']]),
     );
     const node = definition.content.find((item) => item.table);
     const cell = node.table.body[1][1];
@@ -210,9 +200,7 @@ describe('real PDF table rendering', () => {
     expect(pages).toBeGreaterThan(2);
     const cell = node.table.body[1][1];
     expect(cell.text).toBe(text);
-    expect(
-      new Set(cell.positions.map((position) => position.pageNumber)).size,
-    ).toBeGreaterThan(1);
+    expect(new Set(cell.positions.map((position) => position.pageNumber)).size).toBeGreaterThan(1);
     expect(node.table.body[2][0].positions.length).toBeGreaterThan(0);
   }, 15000);
 

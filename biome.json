@@ -9,6 +9,7 @@
     "ignoreUnknown": true,
     "includes": [
       "**",
+      "!docs/export-samples",
       "!**/node_modules",
       "!**/dist",
       "!**/coverage",

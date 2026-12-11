@@ -1,3 +1,4 @@
+/** biome-ignore-all lint/security/noDangerouslySetInnerHtml: The SVG is copied from Mermaid output already rendered in the preview. */
 import { useEffect } from 'react';
 
 export default function ZoomModal({ svgHtml, onClose }) {
@@ -14,15 +15,14 @@ export default function ZoomModal({ svgHtml, onClose }) {
   return (
     <div
       className="zoom-overlay"
-      onClick={onClose}
+      onPointerDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
       role="dialog"
       aria-modal="true"
+      aria-label="Diagram preview"
     >
-      <div
-        className="zoom-svg"
-        dangerouslySetInnerHTML={{ __html: svgHtml }}
-        onClick={(e) => e.stopPropagation()}
-      />
+      <div className="zoom-svg" dangerouslySetInnerHTML={{ __html: svgHtml }} />
     </div>
   );
 }

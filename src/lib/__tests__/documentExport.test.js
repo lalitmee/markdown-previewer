@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
 import mermaid from 'mermaid';
 import pdfMake from 'pdfmake/build/pdfmake.js';
+import { describe, expect, it, vi } from 'vitest';
 import * as documentExport from '../documentExport';
 import { buildStandaloneHtml } from '../documentExport';
 
@@ -32,9 +32,7 @@ function directory(files = {}) {
 
 function imageFileHandle() {
   return {
-    getFile: vi.fn(
-      async () => new Blob(['image bytes'], { type: 'image/png' }),
-    ),
+    getFile: vi.fn(async () => new Blob(['image bytes'], { type: 'image/png' })),
   };
 }
 
@@ -181,8 +179,7 @@ describe('export table layout', () => {
     expect(node.lineHeight).toBe(1.5);
     expect(html).toContain('padding: 9px 12px');
     expect(html).toContain('font-weight: 700');
-    for (const color of ['#f6f8fa', '#f8fafc', '#d0d7de', '#afb8c1'])
-      expect(html).toContain(color);
+    for (const color of ['#f6f8fa', '#f8fafc', '#d0d7de', '#afb8c1']) expect(html).toContain(color);
     // Striping is relative to the body, not the absolute row index.
     expect(layout.fillColor(0, { table: { headerRows: 0 } })).toBeNull();
     expect(layout.fillColor(1, { table: { headerRows: 0 } })).toBe('#f8fafc');
@@ -190,8 +187,7 @@ describe('export table layout', () => {
     expect(layout.fillColor(3, { table: { headerRows: 2 } })).toBe('#f8fafc');
   });
   it('contains HTML overflow in a labelled keyboard-accessible region', async () => {
-    const text =
-      '| ID | Details | Amount |\n| --- | --- | ---: |\n| 1 | Long description | 42 |';
+    const text = '| ID | Details | Amount |\n| --- | --- | ---: |\n| 1 | Long description | 42 |';
     const html = await buildStandaloneHtml({ text });
     const parsed = new DOMParser().parseFromString(html, 'text/html');
     const region = parsed.querySelector('[role="region"]');
@@ -199,12 +195,8 @@ describe('export table layout', () => {
     expect(region?.getAttribute('aria-label')).toBe('Table 1');
     expect(region?.querySelector('table')).not.toBeNull();
     expect(region?.querySelector('th')?.getAttribute('scope')).toBe('col');
-    expect(
-      region?.querySelector('th')?.hasAttribute('data-export-compact'),
-    ).toBe(true);
-    expect(region?.querySelector('th:last-child')?.getAttribute('align')).toBe(
-      'right',
-    );
+    expect(region?.querySelector('th')?.hasAttribute('data-export-compact')).toBe(true);
+    expect(region?.querySelector('th:last-child')?.getAttribute('align')).toBe('right');
     expect(region?.querySelector('tbody tr')?.textContent).toContain('42');
     expect(html).toContain('vertical-align: top');
     expect(html).toContain('overflow-x: auto');
@@ -273,11 +265,7 @@ describe('export table layout', () => {
     const definition = pdfMake.createPdf.mock.calls.at(-1)[0];
     const node = definition.content.find((item) => item.table);
     expect(node.table.widths).toHaveLength(12);
-    expect(
-      node.table.widths.every(
-        (width) => typeof width === 'number' && width > 0,
-      ),
-    ).toBe(true);
+    expect(node.table.widths.every((width) => typeof width === 'number' && width > 0)).toBe(true);
     const total =
       node.table.widths.reduce((sum, width) => sum + width, 0) +
       12 * (node.layout.paddingLeft() + node.layout.paddingRight());
@@ -293,9 +281,7 @@ describe('PDF table edge cases', () => {
       html: '<table><thead><tr><th>Label</th><th style="text-align:right">Amount</th></tr></thead><tbody><tr><td><strong>Café 日本語</strong></td><td style="text-align:right">42.50</td></tr><tr><td></td><td>0</td></tr></tbody></table>',
       title: 'Mixed',
     });
-    const node = pdfMake.createPdf.mock.calls
-      .at(-1)[0]
-      .content.find((item) => item.table);
+    const node = pdfMake.createPdf.mock.calls.at(-1)[0].content.find((item) => item.table);
     expect(node.table.body[1][1].alignment).toBe('right');
     expect(JSON.stringify(node.table.body)).toContain('Café 日本語');
     expect(node.table.body[2][0].text).toBe('');
@@ -307,9 +293,7 @@ describe('PDF table edge cases', () => {
       html: '<table><thead><tr><th colspan="2">Group</th></tr></thead><tbody><tr><td><table><tr><td>Nested content</td></tr></table></td><td>Other content</td></tr></tbody></table>',
       title: 'Nested',
     });
-    const node = pdfMake.createPdf.mock.calls
-      .at(-1)[0]
-      .content.find((item) => item.table);
+    const node = pdfMake.createPdf.mock.calls.at(-1)[0].content.find((item) => item.table);
     expect(node.table.body[0][0].colSpan).toBe(2);
     expect(node.table.widths).toHaveLength(2);
     const findTable = (value) => {
@@ -317,9 +301,9 @@ describe('PDF table edge cases', () => {
       return (value.stack || []).map(findTable).find(Boolean);
     };
     const nested = findTable(node.table.body[1][0]);
-    expect(
-      nested.table.widths[0] + nested.layout.paddingLeft() * 2,
-    ).toBeLessThanOrEqual(node.table.widths[0]);
+    expect(nested.table.widths[0] + nested.layout.paddingLeft() * 2).toBeLessThanOrEqual(
+      node.table.widths[0],
+    );
   });
 });
 
@@ -332,12 +316,7 @@ describe('downloadPdf', () => {
     const definition = pdfMake.createPdf.mock.calls.at(-1)[0];
     expect(definition.defaultStyle.font).toBe('GoogleSans');
     const family = pdfMake.addFonts.mock.calls.at(-1)[0].GoogleSans;
-    expect(Object.keys(family).sort()).toEqual([
-      'bold',
-      'bolditalics',
-      'italics',
-      'normal',
-    ]);
+    expect(Object.keys(family).sort()).toEqual(['bold', 'bolditalics', 'italics', 'normal']);
     const vfs = pdfMake.addVirtualFileSystem.mock.calls.at(-1)[0];
     for (const filename of Object.values(family)) {
       expect(filename).toMatch(/^Export-GoogleSans-.*\.ttf$/);
@@ -347,9 +326,7 @@ describe('downloadPdf', () => {
 
   it('adds the title and page numbering and omits TOC for one heading', async () => {
     await documentExport.downloadPdf({ html: '<p>Body</p>', title: 'Guide' });
-    expect(
-      pdfMake.createPdf.mock.calls.at(-1)[0].content.some((node) => node.toc),
-    ).toBe(false);
+    expect(pdfMake.createPdf.mock.calls.at(-1)[0].content.some((node) => node.toc)).toBe(false);
 
     await documentExport.downloadPdf({
       html: '<h1>Guide</h1><p>Body</p>',
@@ -409,9 +386,9 @@ describe('downloadPdf', () => {
     });
     await documentExport.downloadPdf({ html, title: 'Guide' });
 
-    expect(
-      JSON.stringify(pdfMake.createPdf.mock.calls.at(-1)[0].content),
-    ).toContain('data:image/png;base64,');
+    expect(JSON.stringify(pdfMake.createPdf.mock.calls.at(-1)[0].content)).toContain(
+      'data:image/png;base64,',
+    );
   });
 
   it('rasterizes Mermaid diagrams before converting them to PDF', async () => {
@@ -441,9 +418,7 @@ describe('downloadPdf', () => {
     await documentExport.downloadPdf({ html, title: 'Guide' });
 
     const content = JSON.stringify(pdfMake.createPdf.mock.calls.at(-1)[0]);
-    expect(initialize).toHaveBeenCalledWith(
-      expect.objectContaining({ htmlLabels: false }),
-    );
+    expect(initialize).toHaveBeenCalledWith(expect.objectContaining({ htmlLabels: false }));
     expect(content).toContain('data:image/png;base64,cmFzdGVy');
     expect(content).not.toContain('<svg');
     expect(content).not.toContain('foreignObject');

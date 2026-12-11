@@ -31,6 +31,7 @@
 ### Task 1: Add local formatting, lint, and commit hooks
 
 **Files:**
+
 - Create: `.prettierrc.json`
 - Create: `.prettierignore`
 - Create: `eslint.config.js`
@@ -40,6 +41,7 @@
 - Format: supported tracked application JS/JSX/CSS under `src/`
 
 **Interfaces:**
+
 - Produces: `yarn format:check`, `yarn lint`, and a Husky pre-commit hook using lint-staged.
 
 - [ ] **Step 1: Define formatter/linter scripts and config**
@@ -75,9 +77,11 @@ git commit -m "chore: add formatting and lint hooks"
 ### Task 2: Add the required GitHub Actions check
 
 **Files:**
+
 - Create: `.github/workflows/quality.yml`
 
 **Interfaces:**
+
 - Consumes: Task 1 scripts `format:check`, `lint`, `test`, and `build`.
 - Produces: one stable Actions job/check name, `Quality checks`, for PR and Vercel selection.
 
@@ -100,10 +104,12 @@ git commit -m "ci: require quality checks on pull requests"
 ### Task 3: Configure and document required merge/deployment gates
 
 **Files:**
+
 - Create: `docs/deployment/quality-gates.md`
 - External settings: GitHub branch protection/ruleset for `main`; Vercel Deployment Checks for the connected Hobby project.
 
 **Interfaces:**
+
 - Consumes: Task 2 stable Actions check `Quality checks`.
 - Produces: required merge check and, if supported by the current Hobby project, required Vercel production-promotion check; a runbook records actual configuration and verification.
 
@@ -133,6 +139,7 @@ git commit -m "docs: explain required quality gates"
 ### Task 4: Final verification
 
 **Files:**
+
 - Verify: workflow, formatter/linter configs, staged hook, and deployment runbook.
 
 - [ ] **Step 1: Run the complete local CI sequence**

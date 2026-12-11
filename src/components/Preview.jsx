@@ -1,16 +1,12 @@
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import CodeMirror from '@uiw/react-codemirror';
+/** biome-ignore-all lint/a11y/useKeyWithClickEvents: The wrapper delegates clicks from native links and buttons that already support keyboard activation. */
+/** biome-ignore-all lint/correctness/useExhaustiveDependencies: These effects must rerun after React replaces the rendered HTML or switches the preview DOM. */
+/** biome-ignore-all lint/security/noDangerouslySetInnerHtml: Markdown is sanitized by DOMPurify before trusted highlighting and Mermaid rendering. */
 import { markdown } from '@codemirror/lang-markdown';
 import { EditorView } from '@codemirror/view';
-import { renderMarkdown } from '../lib/markdown';
+import CodeMirror from '@uiw/react-codemirror';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { inlineImages } from '../lib/fs-access';
+import { renderMarkdown } from '../lib/markdown';
 import { applyTableState, decorateTables } from '../lib/tableColumns';
 import TableModal from './TableModal';
 import ZoomModal from './ZoomModal';
@@ -45,9 +41,7 @@ export default function Preview({
     if (expandedTable === null) return '';
     const source = document.createElement('div');
     source.innerHTML = html;
-    return (
-      source.querySelectorAll('table')[expandedTable.index]?.outerHTML || ''
-    );
+    return source.querySelectorAll('table')[expandedTable.index]?.outerHTML || '';
   }, [html, expandedTable]);
 
   const fontTheme = EditorView.theme({
@@ -62,11 +56,7 @@ export default function Preview({
     (async () => {
       try {
         const rendered = await renderMarkdown(text, theme);
-        const inlined = await inlineImages(
-          rendered,
-          folderHandle,
-          entry ? entry.path : '',
-        );
+        const inlined = await inlineImages(rendered, folderHandle, entry ? entry.path : '');
         if (!cancelled) setHtml(inlined);
       } finally {
         if (!cancelled) onProcessingChange?.(null);
@@ -95,17 +85,17 @@ export default function Preview({
   // html + mode only, so a column drag never rebuilds the handles it holds.
   useEffect(() => {
     if (!previewRef.current) return;
-    previewRef.current
-      .querySelectorAll('.preview-document .md-body')
-      .forEach((body) => decorateTables(body, { interactive: false }));
+    previewRef.current.querySelectorAll('.preview-document .md-body').forEach((body) => {
+      decorateTables(body, { interactive: false });
+    });
   }, [html, mode]);
 
   // Apply pass: cheap, runs after the structural pass and on every state change.
   useEffect(() => {
     if (!previewRef.current) return;
-    previewRef.current
-      .querySelectorAll('.preview-document .md-body')
-      .forEach((b) => applyTableState(b, tableState));
+    previewRef.current.querySelectorAll('.preview-document .md-body').forEach((b) => {
+      applyTableState(b, tableState);
+    });
   }, [tableState, html, mode]);
 
   useEffect(() => {
@@ -127,10 +117,7 @@ export default function Preview({
       button.dataset.assetDownload = 'image';
       button.dataset.source = source;
       button.dataset.filename = filename || `image-${imageNumber}`;
-      button.setAttribute(
-        'aria-label',
-        `Download image: ${filename || `image-${imageNumber}`}`,
-      );
+      button.setAttribute('aria-label', `Download image: ${filename || `image-${imageNumber}`}`);
       button.title = button.getAttribute('aria-label');
       button.innerHTML =
         '<span class="material-symbols-outlined" aria-hidden="true">download</span>';
@@ -140,35 +127,25 @@ export default function Preview({
       wrapper.append(img, button);
     });
 
-    root
-      .querySelectorAll('.preview-document .md-body .mdiagram')
-      .forEach((diagram) => {
-        diagramNumber += 1;
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'md-asset-download';
-        button.dataset.assetDownload = 'diagram';
-        button.setAttribute(
-          'aria-label',
-          `Download diagram ${diagramNumber} as SVG`,
-        );
-        button.title = button.getAttribute('aria-label');
-        button.innerHTML =
-          '<span class="material-symbols-outlined" aria-hidden="true">download</span>';
-        diagram.append(button);
-      });
+    root.querySelectorAll('.preview-document .md-body .mdiagram').forEach((diagram) => {
+      diagramNumber += 1;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'md-asset-download';
+      button.dataset.assetDownload = 'diagram';
+      button.setAttribute('aria-label', `Download diagram ${diagramNumber} as SVG`);
+      button.title = button.getAttribute('aria-label');
+      button.innerHTML =
+        '<span class="material-symbols-outlined" aria-hidden="true">download</span>';
+      diagram.append(button);
+    });
   }, [html, mode]);
 
   useEffect(() => {
-    const scroller =
-      mode === 'edit'
-        ? previewRef.current?.querySelector('.split-right')
-        : window;
+    const scroller = mode === 'edit' ? previewRef.current?.querySelector('.split-right') : window;
     if (!scroller) return;
     const update = () =>
-      setShowBackToTop(
-        (scroller === window ? window.scrollY : scroller.scrollTop) > 400,
-      );
+      setShowBackToTop((scroller === window ? window.scrollY : scroller.scrollTop) > 400);
     update();
     scroller.addEventListener('scroll', update, { passive: true });
     return () => scroller.removeEventListener('scroll', update);
@@ -176,18 +153,15 @@ export default function Preview({
 
   useEffect(() => {
     if (!html || !targetHeading) return;
-    const target = [
-      ...(previewRef.current?.querySelectorAll('.md-body [id]') || []),
-    ].find((node) => node.id === targetHeading);
+    const target = [...(previewRef.current?.querySelectorAll('.md-body [id]') || [])].find(
+      (node) => node.id === targetHeading,
+    );
     if (target) target.scrollIntoView({ block: 'start', behavior: 'instant' });
     else onNotice?.(`Heading not found: ${targetHeading}`);
   }, [html, targetHeading, onNotice]);
 
   function goToTop() {
-    const scroller =
-      mode === 'edit'
-        ? previewRef.current?.querySelector('.split-right')
-        : window;
+    const scroller = mode === 'edit' ? previewRef.current?.querySelector('.split-right') : window;
     scroller?.scrollTo({
       top: 0,
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -205,20 +179,10 @@ export default function Preview({
       return;
     }
     const link = e.target.closest('a[href]');
-    if (
-      link &&
-      e.button === 0 &&
-      !e.metaKey &&
-      !e.ctrlKey &&
-      !e.shiftKey &&
-      !e.altKey
-    ) {
+    if (link && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
       const href = link.getAttribute('href');
       const currentPath = entry?.path || '';
-      const currentUrl = new URL(
-        currentPath || 'pasted.md',
-        'https://preview.local/',
-      );
+      const currentUrl = new URL(currentPath || 'pasted.md', 'https://preview.local/');
       let targetUrl;
       try {
         targetUrl = new URL(href, currentUrl);
@@ -240,13 +204,10 @@ export default function Preview({
           return;
         }
         const body = link.closest('.md-body');
-        const target = [...body.querySelectorAll('[id]')].find(
-          (node) => node.id === id,
-        );
+        const target = [...body.querySelectorAll('[id]')].find((node) => node.id === id);
         if (target) {
           target.scrollIntoView({
-            behavior: window.matchMedia('(prefers-reduced-motion: reduce)')
-              .matches
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
               ? 'instant'
               : 'smooth',
             block: 'start',
@@ -334,10 +295,7 @@ export default function Preview({
               />
             </div>
             <div className="split-right">
-              <div
-                className="md-body"
-                dangerouslySetInnerHTML={{ __html: html }}
-              />
+              <div className="md-body" dangerouslySetInnerHTML={{ __html: html }} />
             </div>
           </div>
         ) : (

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { extractMermaidFences, renderMarkdown } from '../markdown';
 
 describe('extractMermaidFences', () => {
@@ -26,8 +26,7 @@ describe('extractMermaidFences', () => {
   });
 
   it('detects bare unfenced flowchart diagrams', () => {
-    const src =
-      'flowchart TD\n  A["React 18"] --> B["No events"]\n  B --> C["pain"]';
+    const src = 'flowchart TD\n  A["React 18"] --> B["No events"]\n  B --> C["pain"]';
     const { text, diagrams } = extractMermaidFences(src);
     expect(diagrams).toHaveLength(1);
     expect(diagrams[0]).toContain('flowchart TD');
@@ -52,8 +51,7 @@ describe('extractMermaidFences', () => {
   });
 
   it('stops the diagram before non-diagram prose', () => {
-    const src =
-      'flowchart TD\n  A --> B\n\nThese are some notes about the flow.';
+    const src = 'flowchart TD\n  A --> B\n\nThese are some notes about the flow.';
     const { text, diagrams } = extractMermaidFences(src);
     expect(diagrams).toHaveLength(1);
     expect(diagrams[0]).not.toContain('These are');
@@ -61,9 +59,7 @@ describe('extractMermaidFences', () => {
   });
 
   it('does not treat prose starting with a diagram word as a diagram', () => {
-    const { text, diagrams } = extractMermaidFences(
-      'graph theory is fun to study',
-    );
+    const { text, diagrams } = extractMermaidFences('graph theory is fun to study');
     expect(diagrams).toEqual([]);
     expect(text).toBe('graph theory is fun to study');
   });
@@ -114,9 +110,7 @@ describe('renderMarkdown', () => {
     ]);
   });
   it('renders GFM table and task lists', async () => {
-    const html = await renderMarkdown(
-      '| a | b |\n|---|---|\n| 1 | 2 |\n\n- [x] done',
-    );
+    const html = await renderMarkdown('| a | b |\n|---|---|\n| 1 | 2 |\n\n- [x] done');
     expect(html).toContain('<table>');
     expect(html).toContain('type="checkbox"');
   });

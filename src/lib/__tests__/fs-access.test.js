@@ -29,9 +29,7 @@ function directory(directories = {}, files = {}) {
 
 function imageFileHandle() {
   return {
-    getFile: vi.fn(
-      async () => new Blob(['image bytes'], { type: 'image/png' }),
-    ),
+    getFile: vi.fn(async () => new Blob(['image bytes'], { type: 'image/png' })),
   };
 }
 
@@ -59,9 +57,7 @@ describe('inlineImages', () => {
 
     const preview = document.createElement('div');
     preview.innerHTML = html;
-    expect(preview.querySelector('img').src).toMatch(
-      /^data:image\/png;base64,/,
-    );
+    expect(preview.querySelector('img').src).toMatch(/^data:image\/png;base64,/);
     expect(preview.querySelector('img').dataset.originalSrc).toBe(
       'docs/screenshots/calendar.png?size=small',
     );
@@ -77,11 +73,7 @@ describe('inlineImages', () => {
       }),
     });
 
-    await inlineImages(
-      '<img src="./screenshots/calendar.png">',
-      folderHandle,
-      'docs/README.md',
-    );
+    await inlineImages('<img src="./screenshots/calendar.png">', folderHandle, 'docs/README.md');
 
     expect(folderHandle.getDirectoryHandle).toHaveBeenCalledWith('docs');
     expect(imageHandle.getFile).toHaveBeenCalledOnce();
@@ -96,9 +88,7 @@ describe('inlineImages', () => {
     );
 
     expect(html).toContain('src="https://example.com/image.png?size=small"');
-    expect(html).toContain(
-      'data-original-src="https://example.com/image.png?size=small"',
-    );
+    expect(html).toContain('data-original-src="https://example.com/image.png?size=small"');
     expect(folderHandle.getDirectoryHandle).not.toHaveBeenCalled();
   });
 
@@ -114,11 +104,7 @@ describe('inlineImages', () => {
 
   it('does not resolve paths outside the selected folder', async () => {
     const folderHandle = directory();
-    const html = await inlineImages(
-      '<img src="../../outside.png">',
-      folderHandle,
-      'README.md',
-    );
+    const html = await inlineImages('<img src="../../outside.png">', folderHandle, 'README.md');
 
     expect(html).toContain('src="../../outside.png"');
     expect(folderHandle.getDirectoryHandle).not.toHaveBeenCalled();
@@ -127,11 +113,7 @@ describe('inlineImages', () => {
 
 describe('listMdFiles', () => {
   it('lists markdown files sorted by path when no rules are given', async () => {
-    const root = mdDir('', [
-      mdFile('b.md'),
-      mdFile('notes.txt'),
-      mdDir('docs', [mdFile('a.md')]),
-    ]);
+    const root = mdDir('', [mdFile('b.md'), mdFile('notes.txt'), mdDir('docs', [mdFile('a.md')])]);
 
     const files = await listMdFiles(root);
     expect(files.map((f) => f.path)).toEqual(['b.md', 'docs/a.md']);
@@ -141,9 +123,7 @@ describe('listMdFiles', () => {
     const nodeModules = mdDir('node_modules', [mdFile('dep.md')]);
     const root = mdDir('', [nodeModules, mdDir('docs', [mdFile('a.md')])]);
 
-    const files = await listMdFiles(root, [
-      { type: 'name', value: 'node_modules' },
-    ]);
+    const files = await listMdFiles(root, [{ type: 'name', value: 'node_modules' }]);
     expect(files.map((f) => f.path)).toEqual(['docs/a.md']);
     expect(nodeModules.values).not.toHaveBeenCalled();
   });
@@ -152,19 +132,13 @@ describe('listMdFiles', () => {
     const secret = mdDir('private', [mdFile('key.md')]);
     const root = mdDir('', [mdDir('docs', [secret, mdFile('public.md')])]);
 
-    const files = await listMdFiles(root, [
-      { type: 'regex', value: '^docs/private' },
-    ]);
+    const files = await listMdFiles(root, [{ type: 'regex', value: '^docs/private' }]);
     expect(files.map((f) => f.path)).toEqual(['docs/public.md']);
     expect(secret.values).not.toHaveBeenCalled();
   });
 
   it('skips files matched by rules while keeping the rest', async () => {
-    const root = mdDir('', [
-      mdFile('guide.md'),
-      mdFile('guide.draft.md'),
-      mdFile('private.md'),
-    ]);
+    const root = mdDir('', [mdFile('guide.md'), mdFile('guide.draft.md'), mdFile('private.md')]);
     const rules = [
       { type: 'name', value: 'private.md' },
       { type: 'regex', value: '\\.draft\\.md$' },

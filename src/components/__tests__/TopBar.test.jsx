@@ -22,21 +22,15 @@ function renderTopBar(library = {}, doc = null) {
 describe('TopBar search', () => {
   it('hides the clear button until the query has text', () => {
     expect(renderTopBar().querySelector('.search-clear')).toBeNull();
-    expect(
-      renderTopBar({ query: 'a' }).querySelector('.search-clear'),
-    ).not.toBeNull();
+    expect(renderTopBar({ query: 'a' }).querySelector('.search-clear')).not.toBeNull();
   });
 
   it('labels the input for the active scope', () => {
+    expect(renderTopBar({ query: 'a' }).querySelector('input').getAttribute('aria-label')).toBe(
+      'Search file names',
+    );
     expect(
-      renderTopBar({ query: 'a' })
-        .querySelector('input')
-        .getAttribute('aria-label'),
-    ).toBe('Search file names');
-    expect(
-      renderTopBar({ scope: 'content' })
-        .querySelector('input')
-        .getAttribute('aria-label'),
+      renderTopBar({ scope: 'content' }).querySelector('input').getAttribute('aria-label'),
     ).toBe('Search file content');
   });
 });
@@ -77,13 +71,9 @@ describe('TopBar settings', () => {
     expect(container.querySelector('.settings-btn')).toBeNull();
     const left = container.querySelector('.topbar-left');
     expect(
-      Array.from(left.children, (el) =>
-        el.matches('.settings-back, .brand, .topbar-title'),
-      ),
+      Array.from(left.children, (el) => el.matches('.settings-back, .brand, .topbar-title')),
     ).toEqual([true, true, true]);
-    expect(
-      left.querySelector('.settings-back').getAttribute('aria-label'),
-    ).toBe('Back to app');
+    expect(left.querySelector('.settings-back').getAttribute('aria-label')).toBe('Back to app');
     expect(left.querySelector('.brand span')).toBeNull();
     expect(left.querySelector('.topbar-title').textContent).toBe('Settings');
   });
@@ -94,29 +84,20 @@ describe('TopBar exports', () => {
     const container = renderTopBar({}, { title: 'notes.md' });
     const menu = container.querySelector('.export-menu');
 
-    expect(menu.querySelector('summary').getAttribute('aria-label')).toBe(
-      'Export',
+    expect(menu.querySelector('summary').getAttribute('aria-label')).toBe('Export');
+    expect(menu.querySelector('summary .material-symbols-outlined').textContent).toBe(
+      'file_export',
     );
-    expect(
-      menu.querySelector('summary .material-symbols-outlined').textContent,
-    ).toBe('file_export');
     expect(menu.querySelector('[aria-label="Export HTML"]')).not.toBeNull();
     expect(menu.querySelector('[aria-label="Export PDF"]').disabled).toBe(true);
     expect(
-      menu.querySelector(
-        '[aria-label="Export HTML"] .material-symbols-outlined',
-      ).textContent,
+      menu.querySelector('[aria-label="Export HTML"] .material-symbols-outlined').textContent,
     ).toBe('code');
+    expect(menu.querySelector('[aria-label="Export HTML"]').textContent).toContain('HTML');
     expect(
-      menu.querySelector('[aria-label="Export HTML"]').textContent,
-    ).toContain('HTML');
-    expect(
-      menu.querySelector('[aria-label="Export PDF"] .material-symbols-outlined')
-        .textContent,
+      menu.querySelector('[aria-label="Export PDF"] .material-symbols-outlined').textContent,
     ).toBe('picture_as_pdf');
-    expect(
-      menu.querySelector('[aria-label="Export PDF"]').textContent,
-    ).toContain('PDF');
+    expect(menu.querySelector('[aria-label="Export PDF"]').textContent).toContain('PDF');
   });
 
   it('enables PDF export when an export handler is provided', () => {
@@ -128,9 +109,7 @@ describe('TopBar exports', () => {
       },
     );
 
-    expect(container.querySelector('[aria-label="Export PDF"]').disabled).toBe(
-      false,
-    );
+    expect(container.querySelector('[aria-label="Export PDF"]').disabled).toBe(false);
   });
 
   it('closes the export menu when clicking outside', async () => {
@@ -138,16 +117,12 @@ describe('TopBar exports', () => {
     const host = document.createElement('div');
     document.body.append(host);
     const root = createRoot(host);
-    await act(async () =>
-      root.render(createElement(TopBar, { doc: { title: 'notes.md' } })),
-    );
+    await act(async () => root.render(createElement(TopBar, { doc: { title: 'notes.md' } })));
     const menu = host.querySelector('.export-menu');
     await act(async () => menu.querySelector('summary').click());
     expect(menu.open).toBe(true);
 
-    await act(async () =>
-      document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })),
-    );
+    await act(async () => document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })));
     expect(menu.open).toBe(false);
     await act(async () => root.unmount());
     host.remove();
@@ -159,9 +134,7 @@ describe('TopBar exports', () => {
     const outside = document.createElement('button');
     document.body.append(host, outside);
     const root = createRoot(host);
-    await act(async () =>
-      root.render(createElement(TopBar, { doc: { title: 'notes.md' } })),
-    );
+    await act(async () => root.render(createElement(TopBar, { doc: { title: 'notes.md' } })));
     const menu = host.querySelector('.export-menu');
     await act(async () => menu.querySelector('summary').click());
     menu.querySelector('summary').focus();

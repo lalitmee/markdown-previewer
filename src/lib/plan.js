@@ -1,7 +1,6 @@
 import { escapeHtml } from './search';
 
-const KEY_LINE =
-  /^[ \t]*[-*+]*[ \t]*(\*\*)?([A-Za-z_][\w:]*?)(\*\*)?:[ \t]*(.*)$/;
+const KEY_LINE = /^[ \t]*[-*+]*[ \t]*(\*\*)?([A-Za-z_][\w:]*?)(\*\*)?:[ \t]*(.*)$/;
 
 /**
  * Detect and parse the Cursor plan format:
@@ -79,8 +78,7 @@ export function parsePlan(text) {
       continue;
     }
     if (inTodos) {
-      if (cur && raw.trim())
-        cur.content = (cur.content ? cur.content + ' ' : '') + raw.trim();
+      if (cur && raw.trim()) cur.content = (cur.content ? cur.content + ' ' : '') + raw.trim();
       continue;
     }
     if (inOverview && raw.trim()) overview += ' ' + raw.trim();
@@ -104,12 +102,7 @@ function statusMeta(status) {
   if (s === 'completed' || s === 'complete' || s === 'done') {
     return { cls: 'done', icon: 'check_box', label: status || 'completed' };
   }
-  if (
-    s === 'in progress' ||
-    s === 'in_progress' ||
-    s === 'inprogress' ||
-    s === 'doing'
-  ) {
+  if (s === 'in progress' || s === 'in_progress' || s === 'inprogress' || s === 'doing') {
     return {
       cls: 'doing',
       icon: 'indeterminate_check_box',

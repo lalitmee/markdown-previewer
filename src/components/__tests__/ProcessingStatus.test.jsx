@@ -30,9 +30,7 @@ describe('ProcessingStatus', () => {
       total: 9,
       immediate: true,
     };
-    await act(async () =>
-      root.render(createElement(ProcessingStatus, { activity, inline: true })),
-    );
+    await act(async () => root.render(createElement(ProcessingStatus, { activity, inline: true })));
     await act(async () => vi.advanceTimersByTime(300));
     expect(host.querySelector('[role="status"]')).toBeNull();
     const container = document.createElement('div');
@@ -47,12 +45,8 @@ describe('ProcessingStatus', () => {
           }),
         ),
       );
-      expect(container.querySelector('.processing-message').textContent).toBe(
-        'Indexing',
-      );
-      expect(container.querySelector('.processing-progress').textContent).toBe(
-        '4/9',
-      );
+      expect(container.querySelector('.processing-message').textContent).toBe('Indexing');
+      expect(container.querySelector('.processing-progress').textContent).toBe('4/9');
       expect(host.querySelector('[role="status"]')).toBeNull();
     } finally {
       container.remove();
@@ -68,24 +62,14 @@ describe('ProcessingStatus', () => {
     const container = document.createElement('div');
     document.body.append(container);
     try {
-      await act(async () =>
-        root.render(createElement(ProcessingStatus, { activity })),
-      );
+      await act(async () => root.render(createElement(ProcessingStatus, { activity })));
       await act(async () => vi.advanceTimersByTime(300));
       expect(host.querySelector('[role="status"]')).not.toBeNull();
-      await act(async () =>
-        root.render(createElement(ProcessingStatus, { activity, container })),
-      );
+      await act(async () => root.render(createElement(ProcessingStatus, { activity, container })));
       expect(host.querySelector('[role="status"]')).toBeNull();
-      expect(
-        container.querySelector('.processing-status-inline').textContent,
-      ).toContain('2/8');
-      expect(
-        container.querySelector('[role="status"]').getAttribute('aria-live'),
-      ).toBe('polite');
-      await act(async () =>
-        root.render(createElement(ProcessingStatus, { container })),
-      );
+      expect(container.querySelector('.processing-status-inline').textContent).toContain('2/8');
+      expect(container.querySelector('[role="status"]').getAttribute('aria-live')).toBe('polite');
+      await act(async () => root.render(createElement(ProcessingStatus, { container })));
       expect(container.querySelector('[role="status"]')).toBeNull();
     } finally {
       container.remove();
@@ -106,9 +90,7 @@ describe('ProcessingStatus', () => {
     expect(host.querySelector('[role="status"]')).toBeNull();
 
     await act(async () => vi.advanceTimersByTime(1));
-    expect(host.querySelector('[role="status"]').textContent).toContain(
-      'Scanning folder',
-    );
+    expect(host.querySelector('[role="status"]').textContent).toContain('Scanning folder');
   });
 
   it('announces progress in a polite live region', async () => {
@@ -191,8 +173,6 @@ describe('ProcessingStatus', () => {
     });
     await act(async () => vi.advanceTimersByTime(100));
 
-    expect(host.querySelector('[role="status"]')?.textContent).toContain(
-      '2/10',
-    );
+    expect(host.querySelector('[role="status"]')?.textContent).toContain('2/10');
   });
 });

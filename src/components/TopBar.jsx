@@ -1,3 +1,4 @@
+/** biome-ignore-all lint/a11y/useSemanticElements: The search scope buttons have a labeled ARIA group. */
 import { useEffect, useRef } from 'react';
 
 export default function TopBar({
@@ -20,8 +21,7 @@ export default function TopBar({
     }
 
     document.addEventListener('pointerdown', closeOnOutsidePointer);
-    return () =>
-      document.removeEventListener('pointerdown', closeOnOutsidePointer);
+    return () => document.removeEventListener('pointerdown', closeOnOutsidePointer);
   }, []);
 
   function clearSearch() {
@@ -34,6 +34,7 @@ export default function TopBar({
       <div className="topbar-left">
         {settingsActive && (
           <button
+            type="button"
             className="btn secondary icon-btn settings-back"
             onClick={onSettings}
             title="Back to app"
@@ -44,6 +45,7 @@ export default function TopBar({
         )}
         {!doc && (
           <button
+            type="button"
             className="brand"
             onClick={onHome}
             title="MD Prev — go home"
@@ -61,6 +63,7 @@ export default function TopBar({
         {settingsActive && <span className="topbar-title">Settings</span>}
         {doc && (
           <button
+            type="button"
             className="btn secondary icon-btn"
             onClick={doc.onBack}
             title="Back"
@@ -87,18 +90,13 @@ export default function TopBar({
                 }
               }}
               placeholder={
-                library.scope === 'content'
-                  ? 'Search file content…'
-                  : 'Search file names…'
+                library.scope === 'content' ? 'Search file content…' : 'Search file names…'
               }
-              aria-label={
-                library.scope === 'content'
-                  ? 'Search file content'
-                  : 'Search file names'
-              }
+              aria-label={library.scope === 'content' ? 'Search file content' : 'Search file names'}
             />
             {library.query && (
               <button
+                type="button"
                 className="search-clear"
                 onClick={clearSearch}
                 title="Clear search"
@@ -112,6 +110,7 @@ export default function TopBar({
           </div>
           <div className="view-toggle" role="group" aria-label="Search scope">
             <button
+              type="button"
               className={library.scope === 'content' ? '' : 'active'}
               onClick={() => library.onScope('name')}
               title="Search file names"
@@ -121,6 +120,7 @@ export default function TopBar({
               <span className="material-symbols-outlined">title</span>
             </button>
             <button
+              type="button"
               className={library.scope === 'content' ? 'active' : ''}
               onClick={() => library.onScope('content')}
               title="Search file content"
@@ -144,21 +144,13 @@ export default function TopBar({
               }
             }}
           >
-            <summary
-              className="btn secondary icon-btn"
-              aria-label="Export"
-              title="Export"
-            >
+            <summary className="btn secondary icon-btn" aria-label="Export" title="Export">
               <span className="material-symbols-outlined" aria-hidden="true">
                 file_export
               </span>
             </summary>
             <div className="export-menu-items">
-              <button
-                type="button"
-                aria-label="Export HTML"
-                onClick={doc.onExportHtml}
-              >
+              <button type="button" aria-label="Export HTML" onClick={doc.onExportHtml}>
                 <span className="material-symbols-outlined" aria-hidden="true">
                   code
                 </span>
@@ -196,6 +188,7 @@ export default function TopBar({
         )}
         {doc && doc.mode === 'preview' && (
           <button
+            type="button"
             className="btn secondary icon-btn"
             onClick={doc.onWidth}
             title={'Content width: ' + doc.widthLabel}
@@ -206,6 +199,7 @@ export default function TopBar({
         )}
         {doc && (
           <button
+            type="button"
             className="btn secondary icon-btn"
             onClick={() => doc.onMode(doc.mode === 'edit' ? 'preview' : 'edit')}
             title={doc.mode === 'edit' ? 'Preview' : 'Edit'}
@@ -218,6 +212,7 @@ export default function TopBar({
         )}
         {doc && doc.canSave && doc.mode === 'edit' && (
           <button
+            type="button"
             className="btn primary icon-btn"
             onClick={doc.onSave}
             title="Save"
@@ -228,6 +223,7 @@ export default function TopBar({
         )}
         {hasRecents && (
           <button
+            type="button"
             className="btn secondary icon-btn"
             onClick={onRecents}
             title="Recent files and folders"
@@ -238,6 +234,7 @@ export default function TopBar({
         )}
         {onSettings && !settingsActive && (
           <button
+            type="button"
             className="settings-btn btn icon-btn"
             onClick={onSettings}
             title="Settings"
