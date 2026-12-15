@@ -15,8 +15,9 @@ export default function TopBar({
 
   useEffect(() => {
     function closeOnOutsidePointer(event) {
-      if (!exportMenuRef.current?.contains(event.target)) {
-        exportMenuRef.current.open = false;
+      const menu = exportMenuRef.current;
+      if (menu && !menu.contains(event.target)) {
+        menu.open = false;
       }
     }
 

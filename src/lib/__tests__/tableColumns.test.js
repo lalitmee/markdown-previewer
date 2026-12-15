@@ -146,13 +146,14 @@ describe('table column controls', () => {
     expect(b.querySelectorAll('colgroup col')[1].style.display).toBe('none');
   });
 
-  it('puts only the expand control in the document table', () => {
+  it('adds inline resize and visibility controls to the document table', () => {
     const b = body();
     decorateTables(b, { interactive: false });
     expect(b.querySelector('.mp-expand')).not.toBeNull();
     expect(b.querySelector('.mp-filter')).toBeNull();
-    expect(b.querySelector('.mp-hide')).toBeNull();
-    expect(b.querySelector('.mp-resize')).toBeNull();
+    expect(b.querySelector('.mp-hide')).not.toBeNull();
+    expect(b.querySelector('.mp-resize')).not.toBeNull();
+    expect(b.querySelector('.mp-table-reset').hidden).toBe(true);
   });
 
   it('combines column filters and includes blank values', () => {

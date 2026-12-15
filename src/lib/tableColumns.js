@@ -71,6 +71,55 @@ export function getColumnValues(table, colIndex) {
   ).sort((a, b) => a.localeCompare(b));
 }
 
+export function startColumnResize(event, setTableState) {
+  const handle = event.target.closest('.mp-resize');
+  if (!handle || event.button !== 0) return;
+  event.preventDefault();
+  const tableIndex = Number(handle.dataset.t);
+  const colIndex = Number(handle.dataset.c);
+  const startX = event.clientX;
+  const table = handle.closest('table');
+  const freeze = {};
+  table.querySelectorAll('thead th').forEach((th, index) => {
+    if (th.classList.contains('mp-col-hidden')) return;
+    const width = Math.round(th.getBoundingClientRect().width);
+    if (width > 0) freeze[index] = width;
+  });
+  const startWidth = freeze[colIndex] ?? handle.parentElement.getBoundingClientRect().width;
+  setTableState((state) => setColumnWidths(state, tableIndex, freeze));
+  const scroller = handle.closest('.mp-table-scroll');
+  const visibleHeaders = Array.from(table.querySelectorAll('thead th')).filter(
+    (th) => !th.classList.contains('mp-col-hidden'),
+  );
+  const isLast = visibleHeaders.at(-1) === handle.closest('th');
+  const onMove = (moveEvent) => {
+    if (moveEvent.pointerId !== event.pointerId) return;
+    setTableState((state) =>
+      setColumnWidth(state, tableIndex, colIndex, startWidth + moveEvent.clientX - startX),
+    );
+    requestAnimationFrame(() => {
+      if (!scroller?.isConnected) return;
+      if (isLast) {
+        scroller.scrollLeft = scroller.scrollWidth;
+        return;
+      }
+      const bounds = scroller.getBoundingClientRect();
+      if (moveEvent.clientX > bounds.right - 28) scroller.scrollLeft += 6;
+      else if (moveEvent.clientX < bounds.left + 28) scroller.scrollLeft -= 6;
+    });
+  };
+  const stop = (stopEvent) => {
+    if (stopEvent && stopEvent.pointerId !== event.pointerId) return;
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', stop);
+    window.removeEventListener('pointercancel', stop);
+  };
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', stop);
+  window.addEventListener('pointercancel', stop);
+  return stop;
+}
+
 // Builds the wrap/scroll/colgroup, resize handles and hide buttons on a freshly
 // rendered body. Idempotent: already-decorated tables are skipped.
 export function decorateTables(bodyEl, { interactive = true, tableIndex } = {}) {
@@ -91,8 +140,6 @@ export function decorateTables(bodyEl, { interactive = true, tableIndex } = {}) 
     headers.forEach((th, c) => {
       th.dataset.label = th.textContent.trim();
       th.classList.add('mp-th');
-
-      if (!interactive) return;
 
       const handle = document.createElement('span');
       handle.className = 'mp-resize';
@@ -115,6 +162,8 @@ export function decorateTables(bodyEl, { interactive = true, tableIndex } = {}) 
       ico.textContent = 'visibility_off';
       hide.appendChild(ico);
       th.appendChild(hide);
+
+      if (!interactive) return;
 
       const filter = document.createElement('button');
       filter.type = 'button';
@@ -143,13 +192,23 @@ export function decorateTables(bodyEl, { interactive = true, tableIndex } = {}) 
       expand.type = 'button';
       expand.className = 'mp-expand';
       expand.dataset.t = index;
+      expand.title = 'Expand table';
       expand.setAttribute('aria-label', `Expand table ${index + 1}`);
       expand.innerHTML =
-        '<span class="material-symbols-outlined" aria-hidden="true">open_in_full</span> Expand table';
+        '<span class="material-symbols-outlined" aria-hidden="true">open_in_full</span>';
       const summary = document.createElement('span');
       summary.className = 'mp-table-summary';
-      toolbar.append(expand, summary);
-      wrap.appendChild(toolbar);
+      const reset = document.createElement('button');
+      reset.type = 'button';
+      reset.className = 'mp-table-reset';
+      reset.dataset.t = index;
+      reset.hidden = true;
+      reset.title = 'Reset table';
+      reset.setAttribute('aria-label', `Reset table ${index + 1}`);
+      reset.innerHTML =
+        '<span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>';
+      toolbar.append(reset, expand);
+      wrap.append(toolbar, summary);
     }
     const content = document.createElement('div');
     content.className = 'mp-table-content';
@@ -157,12 +216,10 @@ export function decorateTables(bodyEl, { interactive = true, tableIndex } = {}) 
     scroll.className = 'mp-table-scroll';
     scroll.appendChild(table);
     content.appendChild(scroll);
-    if (interactive) {
-      const rail = document.createElement('div');
-      rail.className = 'mp-col-rail';
-      rail.dataset.t = index;
-      content.appendChild(rail);
-    }
+    const rail = document.createElement('div');
+    rail.className = 'mp-col-rail';
+    rail.dataset.t = index;
+    content.appendChild(rail);
     wrap.appendChild(content);
     const empty = document.createElement('p');
     empty.className = 'mp-table-empty';
@@ -335,7 +392,14 @@ export function applyTableState(bodyEl, state) {
       button.setAttribute('aria-pressed', String(active));
     });
 
-    const summary = table.closest('.mp-table-wrap')?.querySelector('.mp-table-summary');
+    const wrap = table.closest('.mp-table-wrap');
+    const reset = wrap?.querySelector('.mp-table-reset');
+    if (reset) {
+      const canReset = [filters, hidden, widths].some((group) => Object.keys(group).length);
+      if (!canReset && reset === document.activeElement) wrap.querySelector('.mp-expand')?.focus();
+      reset.hidden = !canReset;
+    }
+    const summary = wrap?.querySelector('.mp-table-summary');
     if (summary) {
       const parts = [];
       if (Object.keys(filters).length) parts.push(`${shown} of ${rows.length} rows`);
@@ -343,7 +407,7 @@ export function applyTableState(bodyEl, state) {
       if (hiddenCount) parts.push(`${hiddenCount} column${hiddenCount === 1 ? '' : 's'} hidden`);
       summary.textContent = parts.join(' · ');
     }
-    const empty = table.closest('.mp-table-wrap')?.querySelector('.mp-table-empty');
+    const empty = wrap?.querySelector('.mp-table-empty');
     if (empty) empty.hidden = !Object.keys(filters).length || shown > 0;
 
     // Once every visible column has a pixel width, pin the table to their sum
@@ -354,7 +418,7 @@ export function applyTableState(bodyEl, state) {
     const pinned = visible.length > 0 && visible.every((c) => widths[c] != null);
     table.style.width = pinned ? visible.reduce((sum, c) => sum + widths[c], 0) + 'px' : '';
 
-    const rail = table.closest('.mp-table-wrap')?.querySelector('.mp-col-rail');
+    const rail = wrap?.querySelector('.mp-col-rail');
     if (!rail) return;
     syncHiddenColumnRail(rail, table, hidden);
   });

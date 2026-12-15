@@ -49,6 +49,34 @@ function setSearchValue(input, value) {
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
+it('resizes and hides columns inline, shares the result with the dialog, and resets inline', async () => {
+  await act(async () => root.render(preview({ path: 'one.md' })));
+  const documentBody = host.querySelector('.preview-document');
+  documentBody.querySelectorAll('thead th').forEach((header) => {
+    header.getBoundingClientRect = () => ({ width: 100 });
+  });
+  const handle = documentBody.querySelector('.mp-resize');
+  await act(async () => {
+    handle.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 100 }));
+    window.dispatchEvent(new MouseEvent('pointermove', { clientX: 155 }));
+    window.dispatchEvent(new MouseEvent('pointerup'));
+  });
+  expect(documentBody.querySelector('col').style.width).toBe('155px');
+  await act(async () => documentBody.querySelector('[aria-label="Hide column Status"]').click());
+  expect(documentBody.querySelector('.mp-chip').textContent).toBe('Status');
+
+  await act(async () => documentBody.querySelector('.mp-expand').click());
+  expect(host.querySelector('.table-dialog col').style.width).toBe('155px');
+  expect(host.querySelector('.table-dialog .mp-col-hidden')).not.toBeNull();
+  await act(async () => host.querySelector('.table-dialog-close').click());
+
+  const reset = documentBody.querySelector('.mp-table-reset');
+  await act(async () => reset.click());
+  expect(reset.hidden).toBe(true);
+  expect(documentBody.querySelector('col').style.width).toBe('');
+  expect(documentBody.querySelector('.mp-col-hidden')).toBeNull();
+});
+
 describe('expanded table', () => {
   it('groups the row count before search and close controls on the right', async () => {
     await act(async () => root.render(preview({ path: 'one.md', handle: {} })));
@@ -107,7 +135,9 @@ describe('expanded table', () => {
     await act(async () => beta.querySelector('input').click());
     await act(async () => host.querySelector('.mp-filter-menu-footer button:last-child').click());
     expect(host.querySelector('.table-dialog-reset')).not.toBeNull();
-    await act(async () => host.querySelector('[aria-label="Hide column Status"]').click());
+    await act(async () =>
+      host.querySelector('.table-dialog [aria-label="Hide column Status"]').click(),
+    );
     const search = host.querySelector('[aria-label="Search all table cells"]');
     await act(async () => setSearchValue(search, 'closed'));
     expect(host.querySelector('.table-dialog-count').textContent).toBe(
@@ -142,7 +172,9 @@ describe('expanded table', () => {
   it('matches cells in hidden columns', async () => {
     await act(async () => root.render(preview({ path: 'one.md', handle: {} })));
     await act(async () => host.querySelector('.mp-expand').click());
-    await act(async () => host.querySelector('[aria-label="Hide column Status"]').click());
+    await act(async () =>
+      host.querySelector('.table-dialog [aria-label="Hide column Status"]').click(),
+    );
 
     const input = host.querySelector('[aria-label="Search all table cells"]');
     await act(async () => setSearchValue(input, 'closed'));
@@ -199,7 +231,9 @@ describe('expanded table', () => {
     await act(async () => host.querySelector('.mp-expand').click());
     expect(host.querySelector('.table-dialog-count').textContent).toBe('1 of 2 rows');
     expect(host.querySelector('[aria-label="Search all table cells"]').value).toBe('');
-    await act(async () => host.querySelector('[aria-label="Hide column Status"]').click());
+    await act(async () =>
+      host.querySelector('.table-dialog [aria-label="Hide column Status"]').click(),
+    );
     expect(
       host.querySelectorAll('.preview-document thead th')[1].classList.contains('mp-col-hidden'),
     ).toBe(true);

@@ -114,6 +114,21 @@ describe('renderMarkdown plan integration', () => {
     expect(html).not.toContain('isProject');
   });
 
+  it('recognizes a Cursor plan inside front matter and preserves its Markdown body', async () => {
+    const html = await renderMarkdown(`---\n${PLAN}\n---\n\n# Introduction`);
+    expect(html).toContain('plan-title');
+    expect(html).toContain('<h1 id="introduction">Introduction</h1>');
+  });
+
+  it('keeps headings and emphasis following ordinary front matter', async () => {
+    const html = await renderMarkdown(
+      '---\nname: Demo\noverview: Notes\n---\n\n# Introduction\n\n**Important**',
+    );
+    expect(html).not.toContain('plan-title');
+    expect(html).toContain('<h1 id="introduction">Introduction</h1>');
+    expect(html).toContain('<strong>Important</strong>');
+  });
+
   it('leaves non-plan markdown to the normal pipeline', async () => {
     const html = await renderMarkdown('# Hi\n\n- item');
     expect(html).not.toContain('plan-title');

@@ -91,6 +91,7 @@ function transitionPage(update, direction) {
 
   document.documentElement.dataset.navigation = direction;
   const transition = document.startViewTransition(() => flushSync(update));
+  transition.ready?.catch(() => {});
   transition.finished.then(
     () => {
       delete document.documentElement.dataset.navigation;

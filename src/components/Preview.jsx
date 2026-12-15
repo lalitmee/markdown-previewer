@@ -7,7 +7,13 @@ import CodeMirror from '@uiw/react-codemirror';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { inlineImages } from '../lib/fs-access';
 import { renderMarkdown } from '../lib/markdown';
-import { applyTableState, decorateTables } from '../lib/tableColumns';
+import {
+  applyTableState,
+  decorateTables,
+  resetTableView,
+  startColumnResize,
+  toggleColumnHidden,
+} from '../lib/tableColumns';
 import TableModal from './TableModal';
 import ZoomModal from './ZoomModal';
 
@@ -36,6 +42,7 @@ export default function Preview({
   const previewRef = useRef(null);
   const previewId = useId();
   const renderIdRef = useRef(0);
+  const dragCleanupRef = useRef(null);
 
   const expandedHtml = useMemo(() => {
     if (expandedTable === null) return '';
@@ -58,6 +65,11 @@ export default function Preview({
         const rendered = await renderMarkdown(text, theme);
         const inlined = await inlineImages(rendered, folderHandle, entry ? entry.path : '');
         if (!cancelled) setHtml(inlined);
+      } catch (_) {
+        if (!cancelled) {
+          setHtml('');
+          onNotice?.('Could not render this preview.');
+        }
       } finally {
         if (!cancelled) onProcessingChange?.(null);
       }
@@ -65,7 +77,7 @@ export default function Preview({
     return () => {
       cancelled = true;
     };
-  }, [text, theme, entry, folderHandle, onProcessingChange, previewId]);
+  }, [text, theme, entry, folderHandle, onNotice, onProcessingChange, previewId]);
 
   useLayoutEffect(() => {
     if (html === null || !initialScroll || scrollRestoredRef.current) return;
@@ -88,6 +100,7 @@ export default function Preview({
     previewRef.current.querySelectorAll('.preview-document .md-body').forEach((body) => {
       decorateTables(body, { interactive: false });
     });
+    return () => dragCleanupRef.current?.();
   }, [html, mode]);
 
   // Apply pass: cheap, runs after the structural pass and on every state change.
@@ -170,7 +183,27 @@ export default function Preview({
     });
   }
 
+  function onPointerDown(event) {
+    if (!event.target.closest('.preview-document .mp-resize')) return;
+    dragCleanupRef.current?.();
+    dragCleanupRef.current = startColumnResize(event, setTableState);
+  }
+
   function onClick(e) {
+    const toggle = e.target.closest('.preview-document :is(.mp-hide, .mp-chip)');
+    if (toggle) {
+      const { t, c } = toggle.dataset;
+      setTableState((state) => toggleColumnHidden(state, Number(t), Number(c)));
+      return;
+    }
+    const reset = e.target.closest('.preview-document .mp-table-reset');
+    if (reset) {
+      dragCleanupRef.current?.();
+      const scroller = reset.closest('.mp-table-wrap').querySelector('.mp-table-scroll');
+      scroller.scrollLeft = 0;
+      setTableState((state) => resetTableView(state, Number(reset.dataset.t)));
+      return;
+    }
     const download = e.target.closest('button[data-asset-download]');
     if (download) {
       e.preventDefault();
@@ -281,6 +314,7 @@ export default function Preview({
       style={{ ['--md-maxw']: widthVar }}
       ref={previewRef}
       onClick={onClick}
+      onPointerDown={onPointerDown}
     >
       <div className="preview-document">
         {mode === 'edit' ? (

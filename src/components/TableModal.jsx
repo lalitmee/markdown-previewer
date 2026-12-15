@@ -11,8 +11,7 @@ import {
   getColumnValues,
   resetTableView,
   setColumnFilter,
-  setColumnWidth,
-  setColumnWidths,
+  startColumnResize,
   toggleColumnHidden,
 } from '../lib/tableColumns';
 
@@ -157,51 +156,9 @@ export default function TableModal({
   }
 
   function onPointerDown(event) {
-    const handle = event.target.closest('.mp-resize');
-    if (!handle) return;
-    event.preventDefault();
+    if (!event.target.closest('.mp-resize')) return;
     dragCleanupRef.current?.();
-    const colIndex = Number(handle.dataset.c);
-    const startX = event.clientX;
-    const table = handle.closest('table');
-    const freeze = {};
-    table.querySelectorAll('thead th').forEach((th, index) => {
-      if (th.classList.contains('mp-col-hidden')) return;
-      const width = Math.round(th.getBoundingClientRect().width);
-      if (width > 0) freeze[index] = width;
-    });
-    const startWidth = freeze[colIndex] ?? handle.parentElement.getBoundingClientRect().width;
-    setTableState((state) => setColumnWidths(state, tableIndex, freeze));
-    const scroller = handle.closest('.mp-table-scroll');
-    const visibleHeaders = Array.from(table.querySelectorAll('thead th')).filter(
-      (th) => !th.classList.contains('mp-col-hidden'),
-    );
-    const isLast = visibleHeaders.at(-1) === handle.closest('th');
-    const onMove = (moveEvent) => {
-      setTableState((state) =>
-        setColumnWidth(state, tableIndex, colIndex, startWidth + moveEvent.clientX - startX),
-      );
-      requestAnimationFrame(() => {
-        if (!scroller?.isConnected) return;
-        if (isLast) {
-          scroller.scrollLeft = scroller.scrollWidth;
-          return;
-        }
-        const bounds = scroller.getBoundingClientRect();
-        if (moveEvent.clientX > bounds.right - 28) scroller.scrollLeft += 6;
-        else if (moveEvent.clientX < bounds.left + 28) scroller.scrollLeft -= 6;
-      });
-    };
-    const stop = () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', stop);
-      window.removeEventListener('pointercancel', stop);
-      dragCleanupRef.current = null;
-    };
-    dragCleanupRef.current = stop;
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', stop);
-    window.addEventListener('pointercancel', stop);
+    dragCleanupRef.current = startColumnResize(event, setTableState);
   }
 
   function onTableClick(event) {

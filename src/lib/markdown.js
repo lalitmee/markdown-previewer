@@ -56,6 +56,9 @@ const DIAGRAM_TYPES = [
 const DIAGRAM_TYPE_RE = new RegExp(`^(${DIAGRAM_TYPES.join('|')})\\s`, 'i');
 const DIAGRAM_LINE_RE = /-->|==>|\.->|--x|--o|o--|~~~|->>|:::|\["|\[\{|\[\(|^\s*\w+\s*[[({]/;
 
+const MARKDOWN_BLOCK_RE =
+  /^(?:#{1,6}(?:\s|$)|```|~~~|>|[-*+]\s|\d+[.)]\s|\||(?:-{3,}|\*{3,}|_{3,})$)/;
+
 export function extractMermaidFences(src) {
   const diagrams = [];
   let text = String(src).replace(/```mermaid[ \t]*\r?\n([\s\S]*?)```/g, (m, code) => {
@@ -121,6 +124,7 @@ export function extractMermaidFences(src) {
           }
           continue;
         }
+        if (MARKDOWN_BLOCK_RE.test(t)) break;
         if (DIAGRAM_LINE_RE.test(t)) diagramLine = true;
         blockLines.push(lines[j]);
         j++;
@@ -155,34 +159,23 @@ export async function renderMarkdown(text, theme = 'light', options = {}) {
   const raw = marked.parse(body, { gfm: true, breaks: true });
   let html = DOMPurify.sanitize(raw);
 
-  let mermaidLib = null;
-  if (diagrams.length) {
-    mermaidLib = (await import('mermaid')).default;
-    const config = {
-      startOnLoad: false,
-      theme: theme === 'dark' ? 'dark' : 'default',
-    };
-    if (options.htmlLabels !== undefined) config.htmlLabels = options.htmlLabels;
-    const configKey = JSON.stringify(config);
-    if (initializedMermaidConfig !== configKey) {
-      mermaidLib.initialize(config);
-      initializedMermaidConfig = configKey;
-    }
-  }
-
+  const mermaid = diagrams.length ? loadMermaid(theme, options) : null;
   const replacements = {};
   for (let i = 0; i < diagrams.length; i++) {
     const key = '@@MERMAID_' + i + '@@';
     try {
+      const mermaidLib = await mermaid;
       const r = await mermaidLib.render('mdpv-m-' + i + '-' + theme, diagrams[i]);
-      const svg = r && r.svg ? r.svg : '';
-      replacements[key] = svg
-        ? '<div class="mdiagram">' + svg + '</div>'
-        : `<pre class="mermaid-error">Diagram failed to render:\n${escapeHtml(diagrams[i])}</pre>`;
+      const svg = r?.svg;
+      if (svg) {
+        replacements[key] = '<div class="mdiagram">' + svg + '</div>';
+        continue;
+      }
     } catch (_) {
-      replacements[key] =
-        `<pre class="mermaid-error">Diagram failed to render:\n${escapeHtml(diagrams[i])}</pre>`;
+      // Keep the document readable if loading or rendering the diagram fails.
     }
+    replacements[key] =
+      `<pre class="mermaid-error">Diagram failed to render:\n${escapeHtml(diagrams[i])}</pre>`;
   }
   for (const [k, v] of Object.entries(replacements)) {
     html = html.split(k).join(v);
@@ -190,6 +183,21 @@ export async function renderMarkdown(text, theme = 'light', options = {}) {
 
   html = await highlightCode(html);
   return addHeadingIds(html);
+}
+
+async function loadMermaid(theme, options) {
+  const mermaidLib = (await import('mermaid')).default;
+  const config = {
+    startOnLoad: false,
+    theme: theme === 'dark' ? 'dark' : 'default',
+  };
+  if (options.htmlLabels !== undefined) config.htmlLabels = options.htmlLabels;
+  const configKey = JSON.stringify(config);
+  if (initializedMermaidConfig !== configKey) {
+    mermaidLib.initialize(config);
+    initializedMermaidConfig = configKey;
+  }
+  return mermaidLib;
 }
 
 async function highlightCode(html) {

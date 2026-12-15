@@ -1462,17 +1462,33 @@ body {
 }
 /* Table controls */
 .md-body .mp-table-wrap {
+  position: relative;
   margin: 12px 0;
 }
 .md-body .mp-table-toolbar {
+  position: absolute;
+  z-index: 3;
+  inset-block-end: 12px;
+  inset-inline-end: 8px;
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  min-height: 30px;
-  margin-bottom: 6px;
+  gap: 4px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
 }
-.md-body .mp-expand {
+.md-body .mp-table-wrap:hover > .mp-table-toolbar,
+.md-body .mp-table-wrap:focus-within > .mp-table-toolbar {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: none) {
+  .md-body .mp-table-toolbar {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.md-body .mp-expand,
+.md-body .mp-table-reset {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -1489,14 +1505,21 @@ body {
     border-color 150ms ease,
     transform 150ms ease;
 }
-.md-body .mp-expand:hover {
+.md-body .mp-expand:hover,
+.md-body .mp-table-reset:hover {
   border-color: var(--plink);
   background: var(--hover);
 }
-.md-body .mp-expand .material-symbols-outlined {
+.md-body .mp-table-reset[hidden] {
+  display: none;
+}
+.md-body .mp-expand .material-symbols-outlined,
+.md-body .mp-table-reset .material-symbols-outlined {
   font-size: 16px;
 }
-.md-body .mp-table-summary {
+.md-body .mp-table-summary:not(:empty) {
+  display: block;
+  margin-bottom: 4px;
   color: var(--pmut);
   font-size: 12px;
 }
@@ -1541,6 +1564,12 @@ body {
 }
 .md-body .mp-th {
   position: relative;
+}
+.preview-document .mp-th {
+  padding-right: 28px;
+}
+.preview-document .mp-hide {
+  right: 5px;
 }
 .table-dialog-body .mp-th {
   padding-right: 54px;
@@ -1630,7 +1659,8 @@ body {
   font-size: 16px;
 }
 @media (hover: none) {
-  .md-body .mp-filter {
+  .md-body .mp-filter,
+  .md-body .mp-hide {
     opacity: 1;
   }
 }
@@ -2648,7 +2678,9 @@ body {
   .table-overlay.is-closing .table-dialog {
     animation: none;
   }
+  .md-body .mp-table-toolbar,
   .md-body .mp-expand,
+  .md-body .mp-table-reset,
   .md-body .mp-hide,
   .md-body .mp-filter,
   .md-body .mp-chip,

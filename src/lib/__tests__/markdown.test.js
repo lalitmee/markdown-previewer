@@ -1,3 +1,4 @@
+import mermaid from 'mermaid';
 import { describe, expect, it } from 'vitest';
 import { extractMermaidFences, renderMarkdown } from '../markdown';
 
@@ -56,6 +57,12 @@ describe('extractMermaidFences', () => {
     expect(diagrams).toHaveLength(1);
     expect(diagrams[0]).not.toContain('These are');
     expect(text).toContain('These are some notes');
+  });
+
+  it('keeps a heading immediately after a bare Mermaid diagram', async () => {
+    const html = await renderMarkdown('graph LR\nA --> B\n# Introduction\n\n**Important**');
+    expect(html).toContain('<h1 id="introduction">Introduction</h1>');
+    expect(html).toContain('<strong>Important</strong>');
   });
 
   it('does not treat prose starting with a diagram word as a diagram', () => {
@@ -125,6 +132,15 @@ describe('renderMarkdown', () => {
     const html = await renderMarkdown('```mermaid\ngraph LR\nA-->B\n```');
     expect(html).toContain('<svg');
     expect(html).not.toMatch(/@@MERMAID/);
+  });
+
+  it('keeps the document readable when Mermaid initialization fails', async () => {
+    mermaid.initialize.mockImplementationOnce(() => {
+      throw new Error('Mermaid initialization failed');
+    });
+    const html = await renderMarkdown('# Guide\n\n```mermaid\ngraph LR\nA-->B\n```', 'dark');
+    expect(html).toContain('<h1 id="guide">Guide</h1>');
+    expect(html).toContain('Diagram failed to render');
   });
 
   it('highlights code blocks', async () => {

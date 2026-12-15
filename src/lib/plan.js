@@ -17,7 +17,16 @@ const KEY_LINE = /^[ \t]*[-*+]*[ \t]*(\*\*)?([A-Za-z_][\w:]*?)(\*\*)?:[ \t]*(.*)
  */
 export function parsePlan(text) {
   const src = String(text || '').replace(/^\uFEFF/, '');
-  const nameM = src.match(/^[ \t]*name:[ \t]*(.+)$/m);
+  const frontMatter = src.match(/^---[ \t]*\r?\n([\s\S]*?)^---[ \t]*(?:\r?\n|$)/m);
+  if (frontMatter?.index === 0) {
+    const metadata = frontMatter[1];
+    if (!/^isProject:[ \t]*(?:true|false)[ \t]*\r?$/m.test(metadata)) return null;
+    const plan = parsePlan(metadata);
+    if (!plan) return null;
+    const body = src.slice(frontMatter[0].length).trim();
+    return { ...plan, rest: [plan.rest, body].filter(Boolean).join('\n\n') };
+  }
+  const nameM = src.match(/^(?:[ \t]*\r?\n)*[ \t]*name:[ \t]*([^\r\n]+)/);
   if (!nameM) return null;
   const title = nameM[1].trim();
 
