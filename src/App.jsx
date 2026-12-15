@@ -49,17 +49,20 @@ const FONT_OPTIONS = [
   },
   { label: 'Georgia', value: 'Georgia, serif' },
 ];
+const NORMAL_WIDTH = 860;
+const WIDER_WIDTH = 1500;
+const AUTO_WIDTH_PERCENT = 75;
 const WIDTH_OPTIONS = [
   {
     key: 'auto',
     label: 'Auto',
     icon: 'fit_screen',
-    maxWidth: 'clamp(860px, 75vw, 1500px)',
+    maxWidth: `clamp(${NORMAL_WIDTH}px, ${AUTO_WIDTH_PERCENT}vw, ${WIDER_WIDTH}px)`,
   },
-  { key: 'normal', label: 'Normal', icon: 'width', maxWidth: '860px' },
-  { key: 'wide', label: 'Wide', icon: 'width_wide', maxWidth: '1140px' },
-  { key: 'wider', label: 'Wider', icon: 'width_full', maxWidth: '1500px' },
-];
+  { key: 'normal', label: 'Normal', icon: 'width', pixels: NORMAL_WIDTH },
+  { key: 'wide', label: 'Wide', icon: 'width_wide', pixels: 1140 },
+  { key: 'wider', label: 'Wider', icon: 'width_full', pixels: WIDER_WIDTH },
+].map((option) => ({ ...option, maxWidth: option.maxWidth ?? `${option.pixels}px` }));
 
 function loadStored(key, fallback) {
   try {
@@ -777,6 +780,7 @@ export default function App() {
         folderHandle: folder?.handle || null,
         activePath: active?.path || '',
         title: active?.name || '',
+        maxWidth: previewWidth.maxWidth,
       });
       const title = new DOMParser()
         .parseFromString(html, 'text/html')
@@ -797,6 +801,12 @@ export default function App() {
 
   async function exportPdf() {
     try {
+      const pixels =
+        previewWidth.pixels ??
+        Math.min(
+          WIDER_WIDTH,
+          Math.max(NORMAL_WIDTH, window.innerWidth * (AUTO_WIDTH_PERCENT / 100)),
+        );
       const html = await buildStandaloneHtml({
         text,
         theme,
@@ -809,7 +819,7 @@ export default function App() {
         new DOMParser().parseFromString(html, 'text/html').querySelector('title')?.textContent ||
         active?.name ||
         'Untitled document';
-      await downloadPdf({ html, title });
+      await downloadPdf({ html, title, widthScale: pixels / NORMAL_WIDTH });
     } catch (error) {
       setNotice(`PDF export failed: ${error.message || error}`);
     }

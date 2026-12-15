@@ -149,6 +149,26 @@ describe('export table layout', () => {
     expect(style).toContain('padding: 2rem');
   });
 
+  it.each(['1140px', 'clamp(860px, 75vw, 1500px)'])(
+    'exports responsive prose with the selected maximum width %s',
+    async (maxWidth) => {
+      const html = await buildStandaloneHtml({
+        text: 'A paragraph\nwith a source wrap.  \nAn explicit break.',
+        maxWidth,
+      });
+      const parsed = new DOMParser().parseFromString(html, 'text/html');
+      const main = parsed.querySelector('main');
+      expect(main.style.getPropertyValue('--document-max-width')).toBe(maxWidth);
+      expect(parsed.querySelector('style').textContent).toContain(
+        'max-width: var(--document-max-width, none)',
+      );
+      expect(main.querySelectorAll('br')).toHaveLength(1);
+      expect(main.querySelector('br').previousSibling.textContent).toBe(
+        'A paragraph\nwith a source wrap.',
+      );
+    },
+  );
+
   it('shares table colors, border hierarchy and proportional spacing across exports', async () => {
     const html = await buildStandaloneHtml({
       text: '| ID | State |\n| --- | --- |\n| 1 | Ready |\n| 2 | Pending |',

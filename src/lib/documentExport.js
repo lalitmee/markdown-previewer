@@ -22,7 +22,7 @@ const PDF_TABLE_SCALE = 2 / 3;
 const DOCUMENT_STYLES = `
   :root { color-scheme: light; }
   body { margin: 0; padding: 2rem; background: #fff; color: #24292f; font: 16px/1.6 'GoogleSans', system-ui, sans-serif; font-synthesis: none; }
-  .md-body { width: 100%; min-width: 0; overflow-wrap: anywhere; }
+  .md-body { width: 100%; min-width: 0; max-width: var(--document-max-width, none); margin: 0 auto; overflow-wrap: anywhere; }
   h1, h2, h3, h4, h5, h6 { line-height: 1.25; margin: 1.5em 0 .6em; }
   a { color: #0969da; }
   img, svg { max-width: 100%; height: auto; }
@@ -56,7 +56,9 @@ const DOCUMENT_STYLES = `
   }
 `;
 
-const PDF_CONTENT_WIDTH = 595.28 - 48 * 2;
+const PDF_PAGE_MARGIN = 48;
+const A4_SIZE = { width: 595.28, height: 841.89 };
+const PDF_CONTENT_WIDTH = A4_SIZE.width - PDF_PAGE_MARGIN * 2;
 const TABLE_FONT_SIZE = TABLE_STYLE.fontSize * PDF_TABLE_SCALE;
 
 function pdfText(node) {
@@ -81,7 +83,7 @@ function pdfTextWidth(node, measure, inherited = {}) {
   return pdfTextWidth(node.text, measure, style);
 }
 
-async function measureAndLayoutPdfTables(content, font) {
+async function measureAndLayoutPdfTables(content, font, contentWidth) {
   // Use the renderer's own font engine so bold/italic/custom fonts have exactly
   // the same advances during allocation and rendering. This small metrics-only
   // document is finalized and discarded; it is never downloaded.
@@ -93,22 +95,26 @@ async function measureAndLayoutPdfTables(content, font) {
     // integration isolated and covered by real-font tests when upgrading pdfmake.
     if (typeof document.provideFont !== 'function')
       throw new Error('PDF font measurement is not supported by this pdfmake version');
-    layoutPdfTables(content, (text, style) => {
-      const key = JSON.stringify([text, style]);
-      if (!cache.has(key)) {
-        const face = document.provideFont(style.font || font, !!style.bold, !!style.italics);
-        const width = face.widthOfString(
-          text,
-          style.fontSize || TABLE_FONT_SIZE,
-          style.fontFeatures,
-        );
-        cache.set(
-          key,
-          width + (style.characterSpacing || 0) * Math.max(0, Array.from(text).length - 1),
-        );
-      }
-      return cache.get(key);
-    });
+    layoutPdfTables(
+      content,
+      (text, style) => {
+        const key = JSON.stringify([text, style]);
+        if (!cache.has(key)) {
+          const face = document.provideFont(style.font || font, !!style.bold, !!style.italics);
+          const width = face.widthOfString(
+            text,
+            style.fontSize || TABLE_FONT_SIZE,
+            style.fontFeatures,
+          );
+          cache.set(
+            key,
+            width + (style.characterSpacing || 0) * Math.max(0, Array.from(text).length - 1),
+          );
+        }
+        return cache.get(key);
+      },
+      contentWidth,
+    );
   } finally {
     await metricsPdf.getBuffer();
   }
@@ -116,7 +122,7 @@ async function measureAndLayoutPdfTables(content, font) {
 
 // Numeric widths bound even unbroken URLs. pdfmake's native hard wrapping then
 // preserves the actual text (and link targets), without inserting hidden characters.
-function layoutPdfTables(nodes, measure, availableWidth = PDF_CONTENT_WIDTH) {
+function layoutPdfTables(nodes, measure, availableWidth) {
   for (const node of nodes) {
     if (!node || typeof node !== 'object') continue;
     if (node.table?.body?.length) {
@@ -256,6 +262,7 @@ export async function buildStandaloneHtml({
   activePath = '',
   title = '',
   mermaidHtmlLabels,
+  maxWidth,
 }) {
   const rendered = await renderMarkdown(
     text,
@@ -330,12 +337,13 @@ export async function buildStandaloneHtml({
 <style>${fontCss}\n${DOCUMENT_STYLES}</style>
 </head>
 <body>
-<main class="md-body">${content.innerHTML}</main>
+<main class="md-body"${maxWidth ? ` style="--document-max-width: ${escapeHtml(maxWidth)}"` : ''}>${content.innerHTML}</main>
 </body>
 </html>`;
 }
 
-export async function buildPdfDefinition({ html, title, font = 'GoogleSans' }) {
+export async function buildPdfDefinition({ html, title, font = 'GoogleSans', widthScale = 1 }) {
+  const contentWidth = PDF_CONTENT_WIDTH * widthScale;
   const { fontVfs, fontFamily } = await import('./exportFonts');
   pdfMake.addVirtualFileSystem(fontVfs);
   pdfMake.addFonts({ GoogleSans: fontFamily });
@@ -386,7 +394,7 @@ export async function buildPdfDefinition({ html, title, font = 'GoogleSans' }) {
   const headings = parsed.querySelectorAll('h1, h2, h3, h4, h5, h6');
   const converted = htmlToPdfmake(parsed.body.innerHTML, { window });
   const content = Array.isArray(converted) ? converted : [converted];
-  if (parsed.querySelector('table')) await measureAndLayoutPdfTables(content, font);
+  if (parsed.querySelector('table')) await measureAndLayoutPdfTables(content, font, contentWidth);
   content.forEach((node) => {
     if (/^H[1-6]$/.test(node.nodeName)) node.tocItem = true;
   });
@@ -397,8 +405,8 @@ export async function buildPdfDefinition({ html, title, font = 'GoogleSans' }) {
   ];
   return {
     info: { title },
-    pageSize: 'A4',
-    pageMargins: [48, 48, 48, 48],
+    pageSize: widthScale === 1 ? 'A4' : { ...A4_SIZE, width: contentWidth + PDF_PAGE_MARGIN * 2 },
+    pageMargins: PDF_PAGE_MARGIN,
     content: pdfContent,
     defaultStyle: { font },
     styles: {
@@ -421,8 +429,8 @@ export async function buildPdfDefinition({ html, title, font = 'GoogleSans' }) {
   };
 }
 
-export async function downloadPdf({ html, title }) {
-  const definition = await buildPdfDefinition({ html, title });
+export async function downloadPdf({ html, title, widthScale }) {
+  const definition = await buildPdfDefinition({ html, title, widthScale });
   const filename = `${
     String(title || 'Untitled document')
       .replace(/[\\/:*?"<>|]/g, '-')

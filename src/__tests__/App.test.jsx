@@ -300,6 +300,8 @@ describe('document export', () => {
       fsMock.readFileText.mockResolvedValue('# Original');
       await act(async () => root.render(createElement(App)));
       await act(async () => host.querySelector('.dz-actions button:last-child').click());
+      await act(async () => host.querySelector('[aria-label="Content width: Auto"]').click());
+      await act(async () => host.querySelector('[aria-label="Content width: Normal"]').click());
       await act(async () => host.querySelector('[aria-label="Edit"]').click());
       const editor = host.querySelector('.cm-content');
       await act(async () => {
@@ -318,6 +320,7 @@ describe('document export', () => {
         folderHandle: null,
         activePath: 'selected.md',
         title: 'selected.md',
+        maxWidth: '1140px',
       });
       expect(createObjectURL).toHaveBeenCalledWith(expect.objectContaining({ type: 'text/html' }));
       expect(click).toHaveBeenCalledOnce();
@@ -341,6 +344,8 @@ describe('document export', () => {
     fsMock.readFileText.mockResolvedValue('# Original PDF guide');
     await act(async () => root.render(createElement(App)));
     await act(async () => host.querySelector('.dz-actions button:last-child').click());
+    await act(async () => host.querySelector('[aria-label="Content width: Auto"]').click());
+    await act(async () => host.querySelector('[aria-label="Content width: Normal"]').click());
     await act(async () => host.querySelector('[aria-label="Edit"]').click());
     const editor = host.querySelector('.cm-content');
     await act(async () => {
@@ -364,6 +369,7 @@ describe('document export', () => {
     expect(download).toHaveBeenCalledWith({
       html: '<!doctype html><title>Edited guide</title>',
       title: 'Edited guide',
+      widthScale: 1140 / 860,
     });
   });
 });

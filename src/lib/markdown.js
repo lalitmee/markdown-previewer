@@ -152,11 +152,11 @@ export async function renderMarkdown(text, theme = 'light', options = {}) {
   const plan = parsePlan(text);
   if (plan) {
     let html = DOMPurify.sanitize(planToHtml(plan));
-    if (plan.rest) html += DOMPurify.sanitize(marked.parse(plan.rest, { gfm: true, breaks: true }));
+    if (plan.rest) html += DOMPurify.sanitize(marked.parse(plan.rest, { gfm: true }));
     return addHeadingIds(html);
   }
   const { text: body, diagrams } = extractMermaidFences(text);
-  const raw = marked.parse(body, { gfm: true, breaks: true });
+  const raw = marked.parse(body, { gfm: true });
   let html = DOMPurify.sanitize(raw);
 
   const mermaid = diagrams.length ? loadMermaid(theme, options) : null;

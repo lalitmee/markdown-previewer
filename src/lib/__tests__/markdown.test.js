@@ -106,6 +106,23 @@ describe('extractMermaidFences', () => {
 });
 
 describe('renderMarkdown', () => {
+  it.each(['', '---\nname: Plan\noverview: Example\nisProject: false\n---\n\n'])(
+    'allows prose to reflow while preserving explicit line breaks',
+    async (frontMatter) => {
+      const html = await renderMarkdown(
+        `${frontMatter}First line\ncontinues here.  \nExplicit break.\n\n> Quoted line\n> continues here.`,
+      );
+      const document = new DOMParser().parseFromString(html, 'text/html');
+      expect(document.querySelectorAll('br')).toHaveLength(1);
+      expect(document.querySelector('br').previousSibling.textContent).toBe(
+        'First line\ncontinues here.',
+      );
+      expect(document.querySelector('blockquote p').textContent).toBe(
+        'Quoted line\ncontinues here.',
+      );
+    },
+  );
+
   it('gives TOC headings stable unique targets', async () => {
     const html = await renderMarkdown(
       '# Guide\n\n- [First](#quick-start)\n- [Again](#quick-start-1)\n\n## Quick Start\n\n## Quick Start',

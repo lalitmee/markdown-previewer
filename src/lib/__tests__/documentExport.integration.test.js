@@ -17,16 +17,35 @@ function findTable(nodes) {
   }
 }
 
-async function render(html) {
+async function render(html, widthScale) {
   const definition = await buildPdfDefinition({
     html,
     title: 'Table regression',
+    widthScale,
   });
   const buffer = await pdfMake.createPdf(definition).getBuffer();
   expect(buffer.toString('ascii', 0, 5)).toBe('%PDF-');
   const pages = buffer.toString('latin1').match(/\/Type \/Page\b/g)?.length || 0;
   return { definition, pages };
 }
+
+it('reflows prose and expands the table budget on wider PDF pages', async () => {
+  const prose = Array(20).fill('This sentence can flow across the page.').join('\n');
+  const html = await buildStandaloneHtml({
+    text: `${prose}\n\n| Summary |\n| --- |\n| ${prose.replaceAll('\n', ' ')} |`,
+  });
+  const normal = (await render(html)).definition;
+  const wider = (await render(html, 1500 / 860)).definition;
+  const paragraph = (definition) =>
+    definition.content.flatMap((node) => node.stack || node).find((node) => node.nodeName === 'P');
+
+  expect(normal.pageSize).toBe('A4');
+  expect(wider.pageSize.width).toBeGreaterThan(595.28);
+  expect(paragraph(wider).positions.length).toBeLessThan(paragraph(normal).positions.length);
+  expect(findTable(wider.content).table.widths[0]._calcWidth).toBeGreaterThan(
+    findTable(normal.content).table.widths[0]._calcWidth,
+  );
+});
 
 const samplesDirectory = resolve(
   dirname(fileURLToPath(import.meta.url)),
