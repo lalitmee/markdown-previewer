@@ -1,5 +1,6 @@
 /** biome-ignore-all lint/a11y/useSemanticElements: The view selector groups toolbar buttons and uses an accessible group label. */
 /** biome-ignore-all lint/security/noDangerouslySetInnerHtml: The file names and search snippets are escaped before the highlighter inserts mark tags. */
+import { motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createExcerptCache } from '../lib/excerpt';
 import { buildBreadcrumbs, buildFolderOptions, matchesFolder } from '../lib/folderFilter';
@@ -106,6 +107,17 @@ export default function Library({
       /* optional persistence */
     }
   }
+  function resetLayout() {
+    const defaults = { columns: 'auto', density: 'comfortable', excerpts: true };
+    setLayout(defaults);
+    try {
+      localStorage.setItem('mdpv-library-layout', JSON.stringify(defaults));
+    } catch (_) {
+      /* optional persistence */
+    }
+  }
+  const isCustomLayout =
+    layout.columns !== 'auto' || layout.density !== 'comfortable' || !layout.excerpts;
   const folderPaths = duplicateFolderPaths(files);
   const recursiveFolders = folderFilterMode !== 'direct';
   const folderOptions = useMemo(
@@ -147,7 +159,9 @@ export default function Library({
   });
 
   const body = (f, name, snip) => (
-    <button
+    <motion.button
+      layout="position"
+      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
       type="button"
       key={f.path}
       className={viewMode === 'list' ? 'list-row' : 'card'}
@@ -195,7 +209,7 @@ export default function Library({
       <span className="file-tooltip" aria-hidden="true">
         {f.path}
       </span>
-    </button>
+    </motion.button>
   );
 
   return (
@@ -343,51 +357,78 @@ export default function Library({
               Layout
             </summary>
             <div className="layout-panel">
-              <span className="layout-heading">Customize your library</span>
-              {[
-                {
-                  key: 'columns',
-                  label: 'Columns',
-                  options: ['auto', '2', '3', '4', '5', '6'].map((value) => ({
-                    value,
-                    label: value === 'auto' ? 'Auto' : value,
-                  })),
-                },
-                {
-                  key: 'density',
-                  label: 'Density',
-                  options: [
-                    { value: 'comfortable', label: 'Comfortable' },
-                    { value: 'compact', label: 'Compact' },
-                  ],
-                },
-              ].map(({ key, label, options }) => (
-                <fieldset className="layout-setting" key={key}>
-                  <legend>{label}</legend>
+              <div className="layout-panel-head">
+                <span className="layout-heading">Display options</span>
+                {isCustomLayout && (
+                  <button type="button" className="layout-reset-btn" onClick={resetLayout}>
+                    Reset
+                  </button>
+                )}
+              </div>
+              <div className="layout-panel-body">
+                <fieldset className="layout-setting">
+                  <legend>Columns</legend>
                   <div className="layout-segments">
-                    {options.map(({ value, label: optionLabel }) => (
+                    {['auto', '2', '3', '4', '5', '6'].map((value) => (
                       <label key={value}>
                         <input
                           type="radio"
-                          name={`library-${key}`}
+                          name="library-columns"
                           value={value}
-                          checked={layout[key] === value}
-                          onChange={() => updateLayout(key, value)}
+                          checked={layout.columns === value}
+                          onChange={() => updateLayout('columns', value)}
                         />
-                        <span>{optionLabel}</span>
+                        <span>{value === 'auto' ? 'Auto' : value}</span>
                       </label>
                     ))}
                   </div>
                 </fieldset>
-              ))}
-              <label className="excerpt-toggle">
-                <input
-                  type="checkbox"
-                  checked={layout.excerpts}
-                  onChange={(event) => updateLayout('excerpts', event.target.checked)}
-                />
-                Document excerpts
-              </label>
+                <fieldset className="layout-setting">
+                  <legend>Density</legend>
+                  <div className="layout-density-cards">
+                    {[
+                      { value: 'comfortable', label: 'Comfortable' },
+                      { value: 'compact', label: 'Compact' },
+                    ].map(({ value, label }) => (
+                      <label
+                        key={value}
+                        className={`layout-density-card${layout.density === value ? ' active' : ''}`}
+                      >
+                        <input
+                          type="radio"
+                          name="library-density"
+                          value={value}
+                          checked={layout.density === value}
+                          onChange={() => updateLayout('density', value)}
+                        />
+                        <span
+                          className={`layout-density-preview layout-density-preview--${value}`}
+                          aria-hidden="true"
+                        >
+                          <span />
+                          <span />
+                          {value === 'compact' && <span />}
+                        </span>
+                        <span className="layout-density-label">{label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <label className="excerpt-switch-row">
+                  <span className="excerpt-switch-text">
+                    <span className="excerpt-switch-title">Document excerpts</span>
+                    <span className="excerpt-switch-sub">Preview opening text on cards</span>
+                  </span>
+                  <span className={`excerpt-switch${layout.excerpts ? ' checked' : ''}`}>
+                    <input
+                      type="checkbox"
+                      checked={layout.excerpts}
+                      onChange={(event) => updateLayout('excerpts', event.target.checked)}
+                    />
+                    <span className="excerpt-switch-thumb" aria-hidden="true" />
+                  </span>
+                </label>
+              </div>
             </div>
           </details>
           <div className="view-toggle" role="group" aria-label="File list view">

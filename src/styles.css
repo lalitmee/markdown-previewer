@@ -3454,6 +3454,202 @@ body {
   margin-top: 10px;
 }
 
+/* Upgraded Library Layout popover (Tactile + Switch) */
+.layout-menu .layout-panel {
+  padding: 0;
+  width: 312px;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.layout-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--pcode);
+  border-bottom: 1px solid var(--bor);
+}
+.layout-panel-head .layout-heading {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+}
+.layout-reset-btn {
+  border: none;
+  background: none;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mut);
+  cursor: pointer;
+  transition:
+    color 0.12s,
+    background-color 0.12s;
+}
+.layout-reset-btn:hover {
+  color: var(--accent);
+  background: var(--hover);
+}
+.layout-panel-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.layout-panel-body .layout-setting {
+  margin: 0;
+}
+.layout-panel-body .layout-setting legend {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mut);
+  margin-bottom: 6px;
+}
+.layout-density-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.layout-density-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 10px;
+  border: 1px solid var(--bor);
+  border-radius: 10px;
+  background: var(--pcode);
+  color: var(--fg);
+  cursor: pointer;
+  transition:
+    border-color 0.14s,
+    background-color 0.14s;
+}
+.layout-density-card input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.layout-density-card:hover {
+  background: var(--hover);
+}
+.layout-density-card.active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.layout-density-card:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.layout-density-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.layout-density-preview span {
+  display: block;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--mut);
+  opacity: 0.55;
+}
+.layout-density-preview span:first-child {
+  width: 72%;
+  opacity: 0.85;
+}
+.layout-density-preview--compact {
+  gap: 2.5px;
+}
+.layout-density-preview--compact span {
+  height: 3px;
+}
+.layout-density-preview--compact span:nth-child(2) {
+  width: 58%;
+}
+.layout-density-preview--compact span:nth-child(3) {
+  width: 80%;
+  opacity: 0.35;
+}
+.layout-density-card.active .layout-density-preview span {
+  background: var(--accent);
+}
+.layout-density-label {
+  font-size: 12px;
+  font-weight: 500;
+}
+.excerpt-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--bor);
+  cursor: pointer;
+}
+.excerpt-switch-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.excerpt-switch-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg);
+}
+.excerpt-switch-sub {
+  font-size: 11px;
+  color: var(--mut);
+}
+.excerpt-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--bor);
+  transition: background-color 0.16s ease;
+}
+.excerpt-switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.excerpt-switch.checked {
+  background: var(--accent);
+}
+.excerpt-switch:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.excerpt-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.16s cubic-bezier(0.2, 0, 0, 1);
+}
+.excerpt-switch.checked .excerpt-switch-thumb {
+  transform: translateX(16px);
+}
+.file-grid .card {
+  transition:
+    padding 0.22s ease,
+    gap 0.22s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
 /* Front matter preview styles */
 .md-body .mp-fm {
   --fm-pos-fg: #1a7f37;
