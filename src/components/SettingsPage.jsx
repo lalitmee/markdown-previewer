@@ -42,6 +42,9 @@ export default function SettingsPage({
   frontMatterStyle = DEFAULT_FRONTMATTER_STYLE,
   planStyle = DEFAULT_PLAN_STYLE,
   folderFilterMode = DEFAULT_FOLDER_FILTER_MODE,
+  viewMode = 'grid',
+  sortOrder = 'name-asc',
+  libraryLayout = { columns: 'auto', density: 'comfortable', excerpts: true },
   historyLimit = 20,
   initialSection = 'appearance',
   onThemeSelect,
@@ -49,6 +52,9 @@ export default function SettingsPage({
   onFrontMatterStyleSelect,
   onPlanStyleSelect,
   onFolderFilterModeSelect,
+  onViewModeSelect,
+  onSortOrderSelect,
+  onLibraryLayoutChange,
   onHistoryLimitSelect,
   onAdd,
   onRemove,
@@ -363,7 +369,8 @@ export default function SettingsPage({
                 <section className="settings-section">
                   <h2>Library</h2>
                   <p className="settings-sub">
-                    Configure how folders are filtered in the folder explorer view.
+                    Configure folder filtering, default view, sorting, and card layout for the
+                    library.
                   </p>
                   <div className="settings-row">
                     <span className="settings-row-label">Folder filter</span>
@@ -377,6 +384,98 @@ export default function SettingsPage({
                         icon: option.icon,
                       }))}
                     />
+                  </div>
+                  <div className="settings-row">
+                    <span className="settings-row-label">View</span>
+                    <div className="view-toggle" role="group" aria-label="Library view mode">
+                      <button
+                        type="button"
+                        className={viewMode === 'grid' ? 'active' : ''}
+                        onClick={() => onViewModeSelect?.('grid')}
+                        title="Grid view"
+                        aria-label="Grid view"
+                        aria-pressed={viewMode === 'grid'}
+                      >
+                        <span className="material-symbols-outlined">grid_view</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={viewMode === 'list' ? 'active' : ''}
+                        onClick={() => onViewModeSelect?.('list')}
+                        title="List view"
+                        aria-label="List view"
+                        aria-pressed={viewMode === 'list'}
+                      >
+                        <span className="material-symbols-outlined">view_list</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div className="settings-row">
+                    <span className="settings-row-label">Sort order</span>
+                    <CustomSelect
+                      label="Default sort order"
+                      icon="sort"
+                      value={sortOrder}
+                      onChange={(value) => onSortOrderSelect?.(value)}
+                      options={[
+                        { value: 'name-asc', label: 'Name: A–Z' },
+                        { value: 'name-desc', label: 'Name: Z–A' },
+                        { value: 'newest', label: 'Modified: newest' },
+                        { value: 'oldest', label: 'Modified: oldest' },
+                      ]}
+                    />
+                  </div>
+                  <div className="settings-row">
+                    <span className="settings-row-label">Grid columns</span>
+                    <div className="layout-segments settings-columns-toggle">
+                      {['auto', '2', '3', '4', '5', '6'].map((value) => (
+                        <label key={value}>
+                          <input
+                            type="radio"
+                            name="settings-library-columns"
+                            value={value}
+                            checked={libraryLayout.columns === value}
+                            onChange={() => onLibraryLayoutChange?.('columns', value)}
+                          />
+                          <span>{value === 'auto' ? 'Auto' : value}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="settings-row">
+                    <span className="settings-row-label">Card density</span>
+                    <div className="layout-segments settings-density-toggle">
+                      {[
+                        { value: 'comfortable', label: 'Comfortable' },
+                        { value: 'compact', label: 'Compact' },
+                      ].map(({ value, label }) => (
+                        <label key={value}>
+                          <input
+                            type="radio"
+                            name="settings-library-density"
+                            value={value}
+                            checked={libraryLayout.density === value}
+                            onChange={() => onLibraryLayoutChange?.('density', value)}
+                          />
+                          <span>{label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="settings-row">
+                    <span className="excerpt-switch-text">
+                      <span className="settings-row-label">Document excerpts</span>
+                      <span className="excerpt-switch-sub">Preview opening text on cards</span>
+                    </span>
+                    <label className={`excerpt-switch${libraryLayout.excerpts ? ' checked' : ''}`}>
+                      <input
+                        type="checkbox"
+                        aria-label="Document excerpts"
+                        checked={libraryLayout.excerpts}
+                        onChange={(e) => onLibraryLayoutChange?.('excerpts', e.target.checked)}
+                      />
+                      <span className="excerpt-switch-thumb" aria-hidden="true" />
+                    </label>
                   </div>
                 </section>
               )}
@@ -513,8 +612,8 @@ export default function SettingsPage({
               Reset all settings?
             </h2>
             <p className="settings-modal-desc">
-              This will restore Theme, Accent color, Front matter style, Plan tasks style, History
-              limit, and Excluded paths to their default values.
+              This will restore Appearance, Preview styles, Library display options, History limit,
+              and Excluded paths to their default values.
             </p>
             <div className="settings-modal-actions">
               <button

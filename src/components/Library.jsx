@@ -51,6 +51,9 @@ export default function Library({
   query,
   scope,
   viewMode,
+  layout: controlledLayout,
+  onLayoutChange,
+  onLayoutReset,
   onOpen,
   sortOrder,
   onSortOrder,
@@ -84,7 +87,7 @@ export default function Library({
       document.removeEventListener('focusin', closeOutside);
     };
   }, []);
-  const [layout, setLayout] = useState(() => {
+  const [internalLayout, setInternalLayout] = useState(() => {
     try {
       const stored = JSON.parse(localStorage.getItem('mdpv-library-layout') || '{}');
       return {
@@ -98,9 +101,14 @@ export default function Library({
       return { columns: 'auto', density: 'comfortable', excerpts: true };
     }
   });
+  const layout = controlledLayout || internalLayout;
   function updateLayout(key, value) {
+    if (onLayoutChange) {
+      onLayoutChange(key, value);
+      return;
+    }
     const next = { ...layout, [key]: value };
-    setLayout(next);
+    setInternalLayout(next);
     try {
       localStorage.setItem('mdpv-library-layout', JSON.stringify(next));
     } catch (_) {
@@ -108,8 +116,12 @@ export default function Library({
     }
   }
   function resetLayout() {
+    if (onLayoutReset) {
+      onLayoutReset();
+      return;
+    }
     const defaults = { columns: 'auto', density: 'comfortable', excerpts: true };
-    setLayout(defaults);
+    setInternalLayout(defaults);
     try {
       localStorage.setItem('mdpv-library-layout', JSON.stringify(defaults));
     } catch (_) {

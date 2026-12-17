@@ -1468,10 +1468,14 @@ body {
 .md-body .mp-table-toolbar {
   position: absolute;
   z-index: 3;
-  inset-block-end: 12px;
-  inset-inline-end: 8px;
+  inset-block-start: 2px;
+  inset-inline-end: 2px;
   display: flex;
-  gap: 4px;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 12px 28px;
+  border-radius: 0 6px 0 14px;
+  background: radial-gradient(ellipse at top right, rgba(0, 0, 0, 0.22) 0%, transparent 72%);
   opacity: 0;
   pointer-events: none;
   transition: opacity 150ms ease;
@@ -1488,15 +1492,17 @@ body {
   }
 }
 .md-body .mp-expand,
+.md-body .mp-table-align,
 .md-body .mp-table-reset {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   border: 1px solid var(--pbor);
-  border-radius: 6px;
-  padding: 3px 8px;
+  border-radius: 7px;
+  padding: 5px 10px;
   background: var(--pcode);
   color: var(--pfg);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
@@ -1506,9 +1512,166 @@ body {
     transform 150ms ease;
 }
 .md-body .mp-expand:hover,
+.md-body .mp-table-align:hover,
 .md-body .mp-table-reset:hover {
   border-color: var(--plink);
   background: var(--hover);
+}
+.md-body .mp-table-align.active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.md-body .mp-table-align .material-symbols-outlined {
+  font-size: 16px;
+}
+.mp-col-align-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--bor);
+}
+.mp-col-align-label {
+  font-size: 12px;
+  color: var(--mut);
+  font-weight: 500;
+}
+.mp-col-align-btns {
+  display: inline-flex;
+  gap: 3px;
+}
+.mp-col-align-btns button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--bor);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--mut);
+  cursor: pointer;
+}
+.mp-col-align-btns button .material-symbols-outlined {
+  font-size: 16px;
+}
+.mp-col-align-btns button:hover {
+  color: var(--fg);
+  background: var(--hover);
+}
+.mp-col-align-btns button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+.md-body .md-math-block {
+  overflow-x: auto;
+  padding: 10px 0;
+  text-align: center;
+}
+
+/* Interactive diagram zoom & pan modal */
+.zoom-stage {
+  position: relative;
+  width: 92vw;
+  height: 86vh;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid var(--bor);
+  background: var(--pbg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.zoom-stage.dragging {
+  cursor: grabbing;
+}
+.zoom-svg.zoom-svg-interactive {
+  flex-shrink: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  cursor: inherit;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+.zoom-svg.zoom-svg-interactive svg {
+  display: block;
+  flex-shrink: 0;
+  max-width: none;
+  max-height: none;
+}
+.zoom-controls {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 70;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--bor);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.zoom-ctrl-btn,
+.zoom-ctrl-pct {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.12s;
+}
+.zoom-ctrl-btn {
+  width: 30px;
+  padding: 0;
+}
+.zoom-ctrl-btn .material-symbols-outlined {
+  font-size: 18px;
+}
+.zoom-ctrl-pct {
+  min-width: 48px;
+  padding: 0 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  color: var(--mut);
+}
+.zoom-ctrl-btn:hover:not(:disabled),
+.zoom-ctrl-pct:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+.zoom-ctrl-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.zoom-ctrl-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 2px;
+  background: var(--bor);
 }
 .md-body .mp-table-reset[hidden] {
   display: none;
@@ -2099,24 +2262,6 @@ body {
   z-index: 100;
   padding: 24px;
 }
-.zoom-svg {
-  width: 90vw;
-  max-height: 90vh;
-  cursor: zoom-out;
-  background: var(--pbg);
-  border-radius: 12px;
-  padding: 24px;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.zoom-svg svg {
-  width: auto;
-  height: auto;
-  max-width: 100%;
-  max-height: calc(90vh - 48px);
-}
 
 /* Expanded table */
 .table-overlay {
@@ -2246,6 +2391,7 @@ body {
   border-radius: 7px;
   background: var(--pcode);
   color: var(--pfg);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
   font: inherit;
   font-size: 12px;
   white-space: nowrap;
@@ -3048,21 +3194,21 @@ body {
 .settings-nav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 .settings-nav-item {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
-  padding: 8px 10px 8px 12px;
+  padding: 11px 14px 11px 16px;
   border: none;
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
   color: var(--mut);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   text-align: left;
   cursor: pointer;
@@ -3106,7 +3252,7 @@ body {
   outline-offset: 2px;
 }
 .settings-nav-ico {
-  font-size: 18px;
+  font-size: 20px;
   flex-shrink: 0;
 }
 .settings-sidebar-footer {
@@ -3228,6 +3374,24 @@ body {
   margin-top: 22px;
   padding-top: 22px;
   border-top: 1px solid color-mix(in srgb, var(--bor) 75%, transparent);
+}
+.layout-segments.settings-columns-toggle {
+  --segment-count: 6;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(46px, 1fr));
+  width: auto;
+}
+.layout-segments.settings-columns-toggle span {
+  padding: 7px 8px;
+}
+.layout-segments.settings-density-toggle {
+  --segment-count: 2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(112px, 1fr));
+  width: auto;
+}
+.layout-segments.settings-density-toggle span {
+  padding: 7px 16px;
 }
 @media (max-width: 720px) {
   .settings-card.settings-shell {

@@ -7,9 +7,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { positionFilterMenu } from '../lib/filterMenuPosition';
 import {
   applyTableState,
+  autoFitColumn,
   decorateTables,
   getColumnValues,
   resetTableView,
+  setColumnAlign,
   setColumnFilter,
   startColumnResize,
   toggleColumnHidden,
@@ -161,6 +163,12 @@ export default function TableModal({
     dragCleanupRef.current = startColumnResize(event, setTableState);
   }
 
+  function onDoubleClick(event) {
+    if (!event.target.closest('.mp-resize')) return;
+    dragCleanupRef.current?.();
+    autoFitColumn(event, setTableState);
+  }
+
   function onTableClick(event) {
     const toggle = event.target.closest('.mp-hide, .mp-chip');
     if (toggle) {
@@ -286,6 +294,7 @@ export default function TableModal({
           ref={bodyRef}
           dangerouslySetInnerHTML={{ __html: tableHtml }}
           onClick={onTableClick}
+          onDoubleClick={onDoubleClick}
           onPointerDown={onPointerDown}
           onScrollCapture={() => setMenu(null)}
         />
@@ -308,6 +317,37 @@ export default function TableModal({
               <span className="mp-filter-menu-count">
                 {menu.selected.size} of {menu.options.length} selected
               </span>
+            </div>
+            <div className="mp-col-align-row" role="group" aria-label={`Align ${menu.label}`}>
+              <span className="mp-col-align-label">Align</span>
+              <div className="mp-col-align-btns">
+                {[
+                  { key: 'left', icon: 'format_align_left', label: 'Align left' },
+                  { key: 'center', icon: 'format_align_center', label: 'Align center' },
+                  { key: 'right', icon: 'format_align_right', label: 'Align right' },
+                ].map((opt) => {
+                  const active = tableState[tableIndex]?.aligns?.[menu.colIndex] === opt.key;
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      className={active ? 'active' : ''}
+                      aria-label={opt.label}
+                      aria-pressed={active}
+                      title={opt.label}
+                      onClick={() =>
+                        setTableState((state) =>
+                          setColumnAlign(state, tableIndex, menu.colIndex, opt.key),
+                        )
+                      }
+                    >
+                      <span className="material-symbols-outlined" aria-hidden="true">
+                        {opt.icon}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
             <div className="mp-filter-search">
               <span className="material-symbols-outlined" aria-hidden="true">

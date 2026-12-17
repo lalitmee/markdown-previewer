@@ -320,4 +320,41 @@ describe('SettingsPage', () => {
     await act(async () => root.unmount());
     delete globalThis.IS_REACT_ACT_ENVIRONMENT;
   });
+
+  it('exposes all Library controls in the Library settings tab', async () => {
+    const onViewModeSelect = vi.fn();
+    const onLibraryLayoutChange = vi.fn();
+    const host = document.createElement('div');
+    const root = createRoot(host);
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+    await act(async () => {
+      root.render(
+        createElement(SettingsPage, {
+          rules: [],
+          theme: 'light',
+          accent: null,
+          initialSection: 'library',
+          onThemeSelect: () => {},
+          onAccentSelect: () => {},
+          onViewModeSelect,
+          onLibraryLayoutChange,
+          onAdd: () => {},
+          onRemove: () => {},
+          onReset: () => {},
+        }),
+      );
+    });
+
+    expect(host.querySelector('[aria-label="Folder filter mode"]')).not.toBeNull();
+    expect(host.querySelector('[aria-label="Default sort order"]')).not.toBeNull();
+    await act(async () => host.querySelector('[aria-label="List view"]').click());
+    expect(onViewModeSelect).toHaveBeenCalledWith('list');
+
+    await act(async () => host.querySelector('input[aria-label="Document excerpts"]').click());
+    expect(onLibraryLayoutChange).toHaveBeenCalledWith('excerpts', false);
+
+    await act(async () => root.unmount());
+    delete globalThis.IS_REACT_ACT_ENVIRONMENT;
+  });
 });

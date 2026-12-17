@@ -24,6 +24,7 @@
     "highlight.js": "^11.10.0",
     "html-to-pdfmake": "^2.5.36",
     "js-yaml": "^5.6.0",
+    "katex": "^0.19.0",
     "marked": "^14.1.2",
     "material-symbols": "^0.47.4",
     "mermaid": "^11.12.0",

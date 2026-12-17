@@ -9,6 +9,8 @@ import { inlineImages } from '../lib/fs-access';
 import { renderMarkdown } from '../lib/markdown';
 import {
   applyTableState,
+  autoFitColumn,
+  cycleTableAlign,
   decorateTables,
   resetTableView,
   startColumnResize,
@@ -204,6 +206,12 @@ export default function Preview({
     dragCleanupRef.current = startColumnResize(event, setTableState);
   }
 
+  function onDoubleClick(event) {
+    if (!event.target.closest('.preview-document .mp-resize')) return;
+    dragCleanupRef.current?.();
+    autoFitColumn(event, setTableState);
+  }
+
   function onClick(e) {
     const rawBtn = e.target.closest('.preview-document [data-fm-toggle="raw"]');
     if (rawBtn) {
@@ -250,6 +258,11 @@ export default function Preview({
     if (toggle) {
       const { t, c } = toggle.dataset;
       setTableState((state) => toggleColumnHidden(state, Number(t), Number(c)));
+      return;
+    }
+    const alignBtn = e.target.closest('.preview-document .mp-table-align');
+    if (alignBtn) {
+      setTableState((state) => cycleTableAlign(state, Number(alignBtn.dataset.t)));
       return;
     }
     const reset = e.target.closest('.preview-document .mp-table-reset');
@@ -370,6 +383,7 @@ export default function Preview({
       style={{ ['--md-maxw']: widthVar }}
       ref={previewRef}
       onClick={onClick}
+      onDoubleClick={onDoubleClick}
       onPointerDown={onPointerDown}
     >
       <div className="preview-document">

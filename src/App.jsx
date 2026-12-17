@@ -39,6 +39,21 @@ const EXCLUDES_KEY = 'mdpv-excludes';
 const FRONTMATTER_STYLE_KEY = 'mdpv-frontmatter-style';
 const PLAN_STYLE_KEY = 'mdpv-plan-style';
 const FOLDER_FILTER_MODE_KEY = 'mdpv-folder-filter-mode';
+const LIBRARY_LAYOUT_KEY = 'mdpv-library-layout';
+const DEFAULT_LIBRARY_LAYOUT = { columns: 'auto', density: 'comfortable', excerpts: true };
+
+function loadLibraryLayout() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(LIBRARY_LAYOUT_KEY) || '{}');
+    return {
+      columns: ['auto', '2', '3', '4', '5', '6'].includes(stored.columns) ? stored.columns : 'auto',
+      density: stored.density === 'compact' ? 'compact' : 'comfortable',
+      excerpts: stored.excerpts !== false,
+    };
+  } catch (_) {
+    return DEFAULT_LIBRARY_LAYOUT;
+  }
+}
 const HISTORY_LIMIT_KEY = 'mdpv-history-limit';
 const HISTORY_LIMIT_OPTIONS = [5, 10, 20, 50];
 const FONT_OPTIONS = [
@@ -132,6 +147,20 @@ export default function App() {
     return () => observer.disconnect();
   }, []);
   const [theme, setTheme] = useState(() => loadStored(THEME_KEY, 'system'));
+  const [systemDark, setSystemDark] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches,
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e) => setSystemDark(e.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+  const effectiveTheme = theme === 'system' ? (systemDark ? 'dark' : 'light') : theme;
   const [accent, setAccent] = useState(() => loadStored(ACCENT_KEY, '') || null);
   const [frontMatterStyle, setFrontMatterStyle] = useState(() =>
     normalizeFrontMatterStyle(loadStored(FRONTMATTER_STYLE_KEY, DEFAULT_FRONTMATTER_STYLE)),
@@ -170,12 +199,43 @@ export default function App() {
       /* ignore */
     }
   }
+  const [libraryLayout, setLibraryLayout] = useState(loadLibraryLayout);
+  function updateLibraryLayout(key, value) {
+    setLibraryLayout((prev) => {
+      const next = { ...prev, [key]: value };
+      try {
+        localStorage.setItem(LIBRARY_LAYOUT_KEY, JSON.stringify(next));
+      } catch (_) {
+        /* optional persistence */
+      }
+      return next;
+    });
+  }
+  function resetLibraryLayout() {
+    setLibraryLayout(DEFAULT_LIBRARY_LAYOUT);
+    try {
+      localStorage.setItem(LIBRARY_LAYOUT_KEY, JSON.stringify(DEFAULT_LIBRARY_LAYOUT));
+    } catch (_) {
+      /* optional persistence */
+    }
+  }
+  function pickSortOrder(value) {
+    setSortOrder(value);
+    try {
+      localStorage.setItem('mdpv-sort', value);
+    } catch (_) {
+      /* optional persistence */
+    }
+  }
   function resetAllSettings() {
     setTheme('system');
     setAccent(null);
     pickFrontMatterStyle(DEFAULT_FRONTMATTER_STYLE);
     pickPlanStyle(DEFAULT_PLAN_STYLE);
     pickFolderFilterMode(DEFAULT_FOLDER_FILTER_MODE);
+    pickViewMode('grid');
+    pickSortOrder('name-asc');
+    resetLibraryLayout();
     pickHistoryLimit(20);
     applyExcludes(DEFAULT_EXCLUDES);
     setNotice('Settings reset to defaults');
@@ -975,15 +1035,11 @@ export default function App() {
               scope={scope}
               viewMode={viewMode}
               sortOrder={sortOrder}
+              layout={libraryLayout}
+              onLayoutChange={updateLibraryLayout}
+              onLayoutReset={resetLibraryLayout}
               onViewMode={pickViewMode}
-              onSortOrder={(value) => {
-                setSortOrder(value);
-                try {
-                  localStorage.setItem('mdpv-sort', value);
-                } catch (_) {
-                  /* optional persistence */
-                }
-              }}
+              onSortOrder={pickSortOrder}
               onOpen={(entry) => {
                 documentBackRef.current = [];
                 void openEntry(entry);
@@ -999,12 +1055,18 @@ export default function App() {
               frontMatterStyle={frontMatterStyle}
               planStyle={planStyle}
               folderFilterMode={folderFilterMode}
+              viewMode={viewMode}
+              sortOrder={sortOrder}
+              libraryLayout={libraryLayout}
               historyLimit={historyLimit}
               onThemeSelect={setTheme}
               onAccentSelect={setAccent}
               onFrontMatterStyleSelect={pickFrontMatterStyle}
               onPlanStyleSelect={pickPlanStyle}
               onFolderFilterModeSelect={pickFolderFilterMode}
+              onViewModeSelect={pickViewMode}
+              onSortOrderSelect={pickSortOrder}
+              onLibraryLayoutChange={updateLibraryLayout}
               onHistoryLimitSelect={pickHistoryLimit}
               onAdd={(rule) => applyExcludes([...excludes, rule])}
               onRemove={(i) => applyExcludes(excludes.filter((_, j) => j !== i))}
@@ -1026,7 +1088,7 @@ export default function App() {
               setText={onPreviewTextChange}
               tableState={tableState}
               setTableState={setTableState}
-              theme={theme}
+              theme={effectiveTheme}
               frontMatterStyle={frontMatterStyle}
               planStyle={planStyle}
               folderHandle={folder ? folder.handle : null}

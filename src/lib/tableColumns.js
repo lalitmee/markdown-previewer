@@ -60,6 +60,26 @@ export function resetTableView(state, tableIndex) {
   return next;
 }
 
+const ALIGN_CYCLE = [null, 'left', 'center', 'right'];
+
+export function cycleTableAlign(state, tableIndex) {
+  const table = state[tableIndex] || {};
+  const current = table.tableAlign || null;
+  const nextAlign = ALIGN_CYCLE[(ALIGN_CYCLE.indexOf(current) + 1) % ALIGN_CYCLE.length];
+  const nextTable = { ...table };
+  if (nextAlign) nextTable.tableAlign = nextAlign;
+  else delete nextTable.tableAlign;
+  return { ...state, [tableIndex]: nextTable };
+}
+
+export function setColumnAlign(state, tableIndex, colIndex, align) {
+  const table = state[tableIndex] || {};
+  const aligns = { ...(table.aligns || {}) };
+  if (!align || aligns[colIndex] === align) delete aligns[colIndex];
+  else aligns[colIndex] = align;
+  return { ...state, [tableIndex]: { ...table, aligns } };
+}
+
 export function getColumnValues(table, colIndex) {
   return Array.from(
     new Set(
@@ -69,6 +89,88 @@ export function getColumnValues(table, colIndex) {
       ),
     ),
   ).sort((a, b) => a.localeCompare(b));
+}
+
+export function autoFitColumn(event, setTableState) {
+  const handle = event.target.closest('.mp-resize');
+  if (!handle) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const tableIndex = Number(handle.dataset.t);
+  const colIndex = Number(handle.dataset.c);
+  const table = handle.closest('table');
+  if (!table) return;
+
+  const freeze = {};
+  table.querySelectorAll('thead th').forEach((th, index) => {
+    if (th.classList.contains('mp-col-hidden')) return;
+    const width = Math.round(th.getBoundingClientRect().width);
+    if (width > 0) freeze[index] = width;
+  });
+
+  const probe = document.createElement('div');
+  probe.style.cssText =
+    'position:fixed;top:-9999px;left:-9999px;visibility:hidden;white-space:nowrap;box-sizing:border-box;pointer-events:none;';
+  document.body.append(probe);
+
+  let maxNeeded = 48;
+  try {
+    const cells = [
+      table.querySelectorAll('thead th')[colIndex],
+      ...Array.from(table.querySelectorAll('tbody tr'))
+        .filter((row) => !row.hidden && row.style.display !== 'none')
+        .map((row) => row.children[colIndex]),
+    ].filter(Boolean);
+
+    for (const cell of cells) {
+      const style = window.getComputedStyle(cell);
+      probe.style.font = style.font;
+      probe.style.fontSize = style.fontSize;
+      probe.style.fontWeight = style.fontWeight;
+      probe.style.fontFamily = style.fontFamily;
+      probe.style.paddingLeft = style.paddingLeft;
+      probe.style.paddingRight = style.paddingRight;
+      probe.style.borderLeftWidth = style.borderLeftWidth;
+      probe.style.borderRightWidth = style.borderRightWidth;
+
+      const clone = cell.cloneNode(true);
+      clone.querySelectorAll('button, .mp-resize, .mp-th-actions').forEach((node) => {
+        node.remove();
+      });
+      probe.textContent = clone.textContent.trim();
+      const measured = Math.ceil(probe.getBoundingClientRect().width);
+      const cellWidth = measured > 0 ? measured + 6 : Math.ceil(cell.scrollWidth || 0);
+      if (cellWidth > maxNeeded) maxNeeded = cellWidth;
+    }
+  } finally {
+    probe.remove();
+  }
+
+  const scroller = table.closest('.mp-table-scroll') || table.parentElement;
+  const containerWidth = Math.floor(scroller?.getBoundingClientRect().width || 0);
+  const otherCols = Object.entries(freeze).filter(([idx]) => Number(idx) !== colIndex);
+  const otherTotal = otherCols.reduce((sum, [, w]) => sum + w, 0);
+
+  let targetWidth = Math.max(48, maxNeeded);
+  const nextWidths = { ...freeze };
+
+  if (containerWidth > 0) {
+    const availableForCol = Math.max(120, containerWidth - otherTotal);
+    targetWidth = Math.min(targetWidth, availableForCol);
+
+    const oldWidth = freeze[colIndex] ?? targetWidth;
+    const freed = oldWidth - targetWidth;
+    if (freed > 0 && otherCols.length > 0) {
+      // Give freed space to the widest sibling column so the table stays balanced at 100% width.
+      const [widestIdx, widestWidth] = otherCols.reduce((best, cur) =>
+        cur[1] > best[1] ? cur : best,
+      );
+      nextWidths[Number(widestIdx)] = widestWidth + freed;
+    }
+  }
+
+  nextWidths[colIndex] = targetWidth;
+  setTableState((state) => setColumnWidths(state, tableIndex, nextWidths));
 }
 
 export function startColumnResize(event, setTableState) {
@@ -208,7 +310,15 @@ export function decorateTables(bodyEl, { interactive = true, tableIndex } = {}) 
         reset.setAttribute('aria-label', `Reset table ${index + 1}`);
         reset.innerHTML =
           '<span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>';
-        toolbar.append(reset, expand);
+        const alignBtn = document.createElement('button');
+        alignBtn.type = 'button';
+        alignBtn.className = 'mp-table-align';
+        alignBtn.dataset.t = index;
+        alignBtn.title = 'Cycle table text alignment';
+        alignBtn.setAttribute('aria-label', `Cycle table ${index + 1} text alignment`);
+        alignBtn.innerHTML =
+          '<span class="material-symbols-outlined" aria-hidden="true">format_align_left</span>';
+        toolbar.append(reset, alignBtn, expand);
         wrap.append(toolbar, summary);
       }
       const content = document.createElement('div');
@@ -365,6 +475,8 @@ export function applyTableState(bodyEl, state) {
     const widths = st.widths || {};
     const hidden = st.hidden || {};
     const filters = st.filters || {};
+    const aligns = st.aligns || {};
+    const tableAlign = st.tableAlign || null;
 
     const cols = Array.from(table.querySelectorAll('colgroup col'));
     cols.forEach((col, c) => {
@@ -375,6 +487,8 @@ export function applyTableState(bodyEl, state) {
     table.querySelectorAll('tr').forEach((row) => {
       Array.from(row.children).forEach((cell, c) => {
         cell.classList.toggle('mp-col-hidden', !!hidden[c]);
+        const align = aligns[c] ?? tableAlign;
+        cell.style.textAlign = align || '';
       });
     });
 
@@ -395,9 +509,26 @@ export function applyTableState(bodyEl, state) {
     });
 
     const wrap = table.closest('.mp-table-wrap');
+    const alignBtn = wrap?.querySelector('.mp-table-align');
+    if (alignBtn) {
+      const iconName =
+        tableAlign === 'center'
+          ? 'format_align_center'
+          : tableAlign === 'right'
+            ? 'format_align_right'
+            : 'format_align_left';
+      const iconEl = alignBtn.querySelector('.material-symbols-outlined');
+      if (iconEl) iconEl.textContent = iconName;
+      alignBtn.classList.toggle('active', !!tableAlign);
+      alignBtn.title = tableAlign
+        ? `Table alignment: ${tableAlign} (click to cycle)`
+        : 'Cycle table text alignment';
+    }
     const reset = wrap?.querySelector('.mp-table-reset');
     if (reset) {
-      const canReset = [filters, hidden, widths].some((group) => Object.keys(group).length);
+      const canReset =
+        Boolean(tableAlign) ||
+        [filters, hidden, widths, aligns].some((group) => Object.keys(group).length);
       if (!canReset && reset === document.activeElement) wrap.querySelector('.mp-expand')?.focus();
       reset.hidden = !canReset;
     }

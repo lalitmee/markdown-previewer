@@ -192,4 +192,13 @@ describe('renderMarkdown', () => {
     expect(hiddenDoc.querySelector('.mp-fm')).toBeNull();
     expect(hiddenDoc.querySelector('h1')?.textContent).toBe('Design for review');
   });
+
+  it('renders inline and display LaTeX math with KaTeX while preserving code spans', async () => {
+    const html = await renderMarkdown(
+      'Inline $E = mc^2$ and code `$HOME`.\n\n$$\n\\sum_{k=1}^{n} k\n$$',
+    );
+    expect(html).toContain('katex');
+    expect(html).toContain('md-math-block');
+    expect(html).toContain('<code>$HOME</code>');
+  });
 });
