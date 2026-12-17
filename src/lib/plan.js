@@ -4,11 +4,36 @@ import { escapeHtml } from './search';
 export const DEFAULT_PLAN_STYLE = 'checklist';
 
 export const PLAN_STYLES = [
-  { key: 'checklist', label: 'Checklist', title: 'Checklist with progress bar and status pills' },
-  { key: 'board', label: 'Board', title: 'Kanban board grouped by status columns' },
-  { key: 'table', label: 'Table', title: 'Structured task table with status and ID' },
-  { key: 'compact', label: 'Compact', title: 'Dense scannable checklist' },
-  { key: 'grouped', label: 'Grouped', title: 'Sections grouped by task status' },
+  {
+    key: 'checklist',
+    label: 'Checklist',
+    icon: 'checklist',
+    title: 'Checklist with progress bar and status pills',
+  },
+  {
+    key: 'board',
+    label: 'Board',
+    icon: 'view_kanban',
+    title: 'Kanban board grouped by status columns',
+  },
+  {
+    key: 'table',
+    label: 'Table',
+    icon: 'table_rows',
+    title: 'Structured task table with status and ID',
+  },
+  {
+    key: 'compact',
+    label: 'Compact',
+    icon: 'format_list_bulleted',
+    title: 'Dense scannable checklist',
+  },
+  {
+    key: 'grouped',
+    label: 'Grouped',
+    icon: 'category',
+    title: 'Sections grouped by task status',
+  },
 ];
 
 const VALID_PLAN_STYLES = new Set(PLAN_STYLES.map((s) => s.key));

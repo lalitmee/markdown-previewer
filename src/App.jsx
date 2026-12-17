@@ -1,3 +1,4 @@
+import { MotionConfig } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import HistorySection from './components/HistorySection';
@@ -12,6 +13,7 @@ import { contrastForeground } from './lib/accent';
 import { buildStandaloneHtml, downloadPdf } from './lib/documentExport';
 import { resolveDocumentLink } from './lib/documentLinks';
 import { DEFAULT_EXCLUDES, parseRules } from './lib/excludes';
+import { DEFAULT_FOLDER_FILTER_MODE, normalizeFolderFilterMode } from './lib/folderFilter';
 import { DEFAULT_FRONTMATTER_STYLE, normalizeFrontMatterStyle } from './lib/frontmatter';
 import {
   listMdFiles,
@@ -36,6 +38,7 @@ const SCOPE_KEY = 'mdpv-searchscope';
 const EXCLUDES_KEY = 'mdpv-excludes';
 const FRONTMATTER_STYLE_KEY = 'mdpv-frontmatter-style';
 const PLAN_STYLE_KEY = 'mdpv-plan-style';
+const FOLDER_FILTER_MODE_KEY = 'mdpv-folder-filter-mode';
 const HISTORY_LIMIT_KEY = 'mdpv-history-limit';
 const HISTORY_LIMIT_OPTIONS = [5, 10, 20, 50];
 const FONT_OPTIONS = [
@@ -153,6 +156,29 @@ export default function App() {
     } catch (_) {
       /* ignore */
     }
+  }
+  const [folderFilterMode, setFolderFilterMode] = useState(() =>
+    normalizeFolderFilterMode(loadStored(FOLDER_FILTER_MODE_KEY, DEFAULT_FOLDER_FILTER_MODE)),
+  );
+  function pickFolderFilterMode(nextMode) {
+    const normalized = normalizeFolderFilterMode(nextMode);
+    setFolderFilterMode(normalized);
+    if (normalized === 'hidden') setSelectedFolder('');
+    try {
+      localStorage.setItem(FOLDER_FILTER_MODE_KEY, normalized);
+    } catch (_) {
+      /* ignore */
+    }
+  }
+  function resetAllSettings() {
+    setTheme('system');
+    setAccent(null);
+    pickFrontMatterStyle(DEFAULT_FRONTMATTER_STYLE);
+    pickPlanStyle(DEFAULT_PLAN_STYLE);
+    pickFolderFilterMode(DEFAULT_FOLDER_FILTER_MODE);
+    pickHistoryLimit(20);
+    applyExcludes(DEFAULT_EXCLUDES);
+    setNotice('Settings reset to defaults');
   }
   const [view, setView] = useState(() =>
     window.location.pathname === '/settings' ? 'settings' : 'picker',
@@ -880,169 +906,179 @@ export default function App() {
       : null;
 
   return (
-    <div className="app">
-      <div className="app-sticky-header" ref={headerRef}>
-        <TopBar
-          doc={doc}
-          onHome={goHome}
-          hasRecents={historyList.length > 0}
-          onRecents={() => setShowRecents(true)}
-          onSettings={view === 'settings' ? closeSettings : openSettings}
-          settingsActive={view === 'settings'}
-          library={
-            view === 'library'
-              ? {
-                  query,
-                  onQuery: setQuery,
-                  scope,
-                  onScope: pickScope,
-                }
-              : null
-          }
-        />
-        <ProcessingStatus
-          activity={activity}
-          inline={view === 'library'}
-          container={view === 'library' ? libraryStatusHost : null}
-        />
-      </div>
-
-      <div className="app-content" aria-busy={view !== 'library' && Boolean(activity)}>
-        {view === 'picker' && (
-          <Picker
-            onPickFile={onPickSingleFile}
-            onPickFolder={onPickFolder}
-            onPaste={() => {
-              cancelOperation();
-              transitionPage(() => setView('paste'), 'paste-forward');
-            }}
-            onDropEntry={onDropEntry}
-            onDropError={(message) => {
-              cancelOperation();
-              setNotice(message);
-            }}
+    <MotionConfig reducedMotion="user">
+      <div className="app">
+        <div className="app-sticky-header" ref={headerRef}>
+          <TopBar
+            doc={doc}
+            onHome={goHome}
+            hasRecents={historyList.length > 0}
+            onRecents={() => setShowRecents(true)}
+            onSettings={view === 'settings' ? closeSettings : openSettings}
+            settingsActive={view === 'settings'}
+            library={
+              view === 'library'
+                ? {
+                    query,
+                    onQuery: setQuery,
+                    scope,
+                    onScope: pickScope,
+                  }
+                : null
+            }
           />
-        )}
-
-        {view === 'paste' && (
-          <PasteEditor
-            draft={pastedDraft}
-            onDraftChange={setPastedDraft}
-            onPreview={onPreviewPastedMarkdown}
-          />
-        )}
-
-        {view === 'library' && (
-          <Library
-            key={folder ? folder.name : 'lib'}
-            files={files}
-            folderName={folder ? folder.name : ''}
-            selectedFolder={selectedFolder}
-            onSelectFolder={setSelectedFolder}
-            cache={cacheRef.current}
-            indexed={indexed}
+          <ProcessingStatus
             activity={activity}
-            onStatusMount={setLibraryStatusHost}
-            query={query}
-            scope={scope}
-            viewMode={viewMode}
-            sortOrder={sortOrder}
-            onViewMode={pickViewMode}
-            onSortOrder={(value) => {
-              setSortOrder(value);
-              try {
-                localStorage.setItem('mdpv-sort', value);
-              } catch (_) {
-                /* optional persistence */
-              }
-            }}
-            onOpen={(entry) => {
-              documentBackRef.current = [];
-              void openEntry(entry);
-            }}
+            inline={view === 'library'}
+            container={view === 'library' ? libraryStatusHost : null}
+          />
+        </div>
+
+        <div className="app-content" aria-busy={view !== 'library' && Boolean(activity)}>
+          {view === 'picker' && (
+            <Picker
+              onPickFile={onPickSingleFile}
+              onPickFolder={onPickFolder}
+              onPaste={() => {
+                cancelOperation();
+                transitionPage(() => setView('paste'), 'paste-forward');
+              }}
+              onDropEntry={onDropEntry}
+              onDropError={(message) => {
+                cancelOperation();
+                setNotice(message);
+              }}
+            />
+          )}
+
+          {view === 'paste' && (
+            <PasteEditor
+              draft={pastedDraft}
+              onDraftChange={setPastedDraft}
+              onPreview={onPreviewPastedMarkdown}
+            />
+          )}
+
+          {view === 'library' && (
+            <Library
+              key={folder ? folder.name : 'lib'}
+              files={files}
+              folderName={folder ? folder.name : ''}
+              selectedFolder={selectedFolder}
+              folderFilterMode={folderFilterMode}
+              onSelectFolder={setSelectedFolder}
+              cache={cacheRef.current}
+              indexed={indexed}
+              activity={activity}
+              onStatusMount={setLibraryStatusHost}
+              query={query}
+              scope={scope}
+              viewMode={viewMode}
+              sortOrder={sortOrder}
+              onViewMode={pickViewMode}
+              onSortOrder={(value) => {
+                setSortOrder(value);
+                try {
+                  localStorage.setItem('mdpv-sort', value);
+                } catch (_) {
+                  /* optional persistence */
+                }
+              }}
+              onOpen={(entry) => {
+                documentBackRef.current = [];
+                void openEntry(entry);
+              }}
+            />
+          )}
+
+          {view === 'settings' && (
+            <SettingsPage
+              rules={excludes}
+              theme={theme}
+              accent={accent}
+              frontMatterStyle={frontMatterStyle}
+              planStyle={planStyle}
+              folderFilterMode={folderFilterMode}
+              historyLimit={historyLimit}
+              onThemeSelect={setTheme}
+              onAccentSelect={setAccent}
+              onFrontMatterStyleSelect={pickFrontMatterStyle}
+              onPlanStyleSelect={pickPlanStyle}
+              onFolderFilterModeSelect={pickFolderFilterMode}
+              onHistoryLimitSelect={pickHistoryLimit}
+              onAdd={(rule) => applyExcludes([...excludes, rule])}
+              onRemove={(i) => applyExcludes(excludes.filter((_, j) => j !== i))}
+              onReset={() => applyExcludes(DEFAULT_EXCLUDES)}
+              onResetAll={resetAllSettings}
+            />
+          )}
+
+          {view === 'preview' && (
+            <Preview
+              key={activeRevision}
+              entry={active}
+              targetHeading={targetHeading}
+              initialScroll={previewScroll}
+              onDocumentLink={followDocumentLink}
+              text={text}
+              onNotice={setNotice}
+              onProcessingChange={onPreviewProcessingChange}
+              setText={onPreviewTextChange}
+              tableState={tableState}
+              setTableState={setTableState}
+              theme={theme}
+              frontMatterStyle={frontMatterStyle}
+              planStyle={planStyle}
+              folderHandle={folder ? folder.handle : null}
+              mode={mode}
+              editorFont={editorFont}
+              widthVar={previewWidth.maxWidth}
+            />
+          )}
+        </div>
+
+        {showRecents && (
+          <div
+            className="drawer-backdrop"
+            onClick={() => setShowRecents(false)}
+            aria-hidden="true"
           />
         )}
+        <aside
+          className={`recents-drawer ${showRecents ? 'open' : ''}`}
+          aria-label="Recent files and folders"
+        >
+          <div className="drawer-header">
+            <h2 className="drawer-title">Recent</h2>
+            <button
+              type="button"
+              className="drawer-close"
+              onClick={() => setShowRecents(false)}
+              aria-label="Close recent list"
+            >
+              <span className="material-symbols-outlined" aria-hidden="true">
+                close
+              </span>
+            </button>
+          </div>
+          <div className="drawer-content">
+            <HistorySection
+              history={historyList}
+              onOpen={(h) => {
+                setShowRecents(false);
+                onOpenHistory(h);
+              }}
+              onRemove={onRemoveHistory}
+            />
+          </div>
+        </aside>
 
-        {view === 'settings' && (
-          <SettingsPage
-            rules={excludes}
-            theme={theme}
-            accent={accent}
-            frontMatterStyle={frontMatterStyle}
-            planStyle={planStyle}
-            historyLimit={historyLimit}
-            onThemeSelect={setTheme}
-            onAccentSelect={setAccent}
-            onFrontMatterStyleSelect={pickFrontMatterStyle}
-            onPlanStyleSelect={pickPlanStyle}
-            onHistoryLimitSelect={pickHistoryLimit}
-            onAdd={(rule) => applyExcludes([...excludes, rule])}
-            onRemove={(i) => applyExcludes(excludes.filter((_, j) => j !== i))}
-            onReset={() => applyExcludes(DEFAULT_EXCLUDES)}
-          />
-        )}
-
-        {view === 'preview' && (
-          <Preview
-            key={activeRevision}
-            entry={active}
-            targetHeading={targetHeading}
-            initialScroll={previewScroll}
-            onDocumentLink={followDocumentLink}
-            text={text}
-            onNotice={setNotice}
-            onProcessingChange={onPreviewProcessingChange}
-            setText={onPreviewTextChange}
-            tableState={tableState}
-            setTableState={setTableState}
-            theme={theme}
-            frontMatterStyle={frontMatterStyle}
-            planStyle={planStyle}
-            folderHandle={folder ? folder.handle : null}
-            mode={mode}
-            editorFont={editorFont}
-            widthVar={previewWidth.maxWidth}
-          />
+        {notice && (
+          <button type="button" className="toast" onClick={() => setNotice('')}>
+            {notice}
+          </button>
         )}
       </div>
-
-      {showRecents && (
-        <div className="drawer-backdrop" onClick={() => setShowRecents(false)} aria-hidden="true" />
-      )}
-      <aside
-        className={`recents-drawer ${showRecents ? 'open' : ''}`}
-        aria-label="Recent files and folders"
-      >
-        <div className="drawer-header">
-          <h2 className="drawer-title">Recent</h2>
-          <button
-            type="button"
-            className="drawer-close"
-            onClick={() => setShowRecents(false)}
-            aria-label="Close recent list"
-          >
-            <span className="material-symbols-outlined" aria-hidden="true">
-              close
-            </span>
-          </button>
-        </div>
-        <div className="drawer-content">
-          <HistorySection
-            history={historyList}
-            onOpen={(h) => {
-              setShowRecents(false);
-              onOpenHistory(h);
-            }}
-            onRemove={onRemoveHistory}
-          />
-        </div>
-      </aside>
-
-      {notice && (
-        <button type="button" className="toast" onClick={() => setNotice('')}>
-          {notice}
-        </button>
-      )}
-    </div>
+    </MotionConfig>
   );
 }

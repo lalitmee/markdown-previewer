@@ -14,12 +14,42 @@ export const FRONTMATTER_PREVIEW_SAMPLE = [
 ].join('\n');
 
 export const FRONTMATTER_STYLES = [
-  { key: 'properties', label: 'Properties', title: 'Properties list (Notion / Obsidian style)' },
-  { key: 'table', label: 'Table', title: 'Horizontal table (GitHub style)' },
-  { key: 'card', label: 'Card', title: 'Adaptive multi-column card' },
-  { key: 'banner', label: 'Banner', title: 'Compact editorial strip' },
-  { key: 'raw', label: 'Raw', title: 'Collapsible raw source' },
-  { key: 'hidden', label: 'Hidden', title: 'Hide front matter' },
+  {
+    key: 'properties',
+    label: 'Properties',
+    icon: 'list_alt',
+    title: 'Properties list (Notion / Obsidian style)',
+  },
+  {
+    key: 'table',
+    label: 'Table',
+    icon: 'table_chart',
+    title: 'Horizontal table (GitHub style)',
+  },
+  {
+    key: 'card',
+    label: 'Card',
+    icon: 'grid_view',
+    title: 'Adaptive multi-column card',
+  },
+  {
+    key: 'banner',
+    label: 'Banner',
+    icon: 'view_agenda',
+    title: 'Compact editorial strip',
+  },
+  {
+    key: 'raw',
+    label: 'Raw',
+    icon: 'code',
+    title: 'Collapsible raw source',
+  },
+  {
+    key: 'hidden',
+    label: 'Hidden',
+    icon: 'visibility_off',
+    title: 'Hide front matter',
+  },
 ];
 
 const VALID_STYLE_KEYS = new Set(FRONTMATTER_STYLES.map((s) => s.key));

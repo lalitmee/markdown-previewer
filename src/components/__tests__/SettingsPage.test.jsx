@@ -30,8 +30,21 @@ function container(html) {
 }
 
 describe('SettingsPage', () => {
-  it('offers recent-item limits as an accessible segmented control', () => {
-    const c = container(render({ historyLimit: 10 }));
+  it('renders sidebar navigation in order: Appearance, Preview, History, Excluded paths', () => {
+    const c = container(render());
+    const navButtons = Array.from(c.querySelectorAll('.settings-nav-item'));
+    expect(navButtons.map((b) => b.querySelector('span:last-child').textContent)).toEqual([
+      'Appearance',
+      'Preview',
+      'Library',
+      'History',
+      'Excluded paths',
+    ]);
+    expect(navButtons[0].getAttribute('aria-current')).toBe('page');
+  });
+
+  it('offers recent-item limits as an accessible segmented control in the History section', () => {
+    const c = container(render({ historyLimit: 10, initialSection: 'history' }));
     const group = c.querySelector('[aria-label="Recent items limit"]');
     expect(group.getAttribute('role')).toBe('group');
     expect(Array.from(group.querySelectorAll('button'), (button) => button.textContent)).toEqual([
@@ -43,8 +56,8 @@ describe('SettingsPage', () => {
     expect(group.querySelector('[aria-pressed="true"]').textContent).toBe('10');
   });
 
-  it('renders no in-card back button, plus input and type toggle (Enter adds, no Add button)', () => {
-    const c = container(render());
+  it('renders no in-card back button, plus input and type toggle in Excluded paths', () => {
+    const c = container(render({ initialSection: 'excludes' }));
     expect(c.querySelector('[aria-label="Back"]')).toBeNull();
     expect(c.querySelector('input')).not.toBeNull();
     expect(c.querySelector('[aria-label="Name pattern"]')).not.toBeNull();
@@ -53,12 +66,15 @@ describe('SettingsPage', () => {
   });
 
   it('shows a no-exclusions message when the list is empty', () => {
-    expect(container(render()).querySelector('.settings-empty')).not.toBeNull();
+    expect(
+      container(render({ initialSection: 'excludes' })).querySelector('.settings-empty'),
+    ).not.toBeNull();
   });
 
   it('renders one chip per rule', () => {
     const c = container(
       render({
+        initialSection: 'excludes',
         rules: [
           { type: 'name', value: 'node_modules' },
           { type: 'regex', value: '^docs/private/' },
@@ -96,12 +112,12 @@ describe('SettingsPage', () => {
     expect(c.querySelector('[aria-label="Dark theme"]').getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('keeps the reset button enabled even when the list is empty', () => {
-    const c = container(render());
+  it('keeps the reset exclusions button enabled even when the list is empty', () => {
+    const c = container(render({ initialSection: 'excludes' }));
     const reset = c.querySelector('.settings-reset');
     expect(reset).not.toBeNull();
     expect(reset.getAttribute('disabled')).toBeNull();
-    expect(c.textContent).toContain('Reset to defaults');
+    expect(c.textContent).toContain('Reset exclusions');
   });
 
   it('renders accent presets and a free color picker', () => {
@@ -171,6 +187,7 @@ describe('SettingsPage', () => {
           theme: 'light',
           accent: null,
           frontMatterStyle: 'properties',
+          initialSection: 'preview',
           onThemeSelect: () => {},
           onAccentSelect: () => {},
           onFrontMatterStyleSelect,
@@ -181,17 +198,15 @@ describe('SettingsPage', () => {
       );
     });
 
-    const group = host.querySelector('[aria-label="Front matter style"]');
-    expect(group).not.toBeNull();
-    expect(
-      group
-        .querySelector('[aria-label="Front matter style: Properties"]')
-        .getAttribute('aria-pressed'),
-    ).toBe('true');
+    const trigger = host.querySelector('button[aria-label="Front matter style"]');
+    expect(trigger).not.toBeNull();
+    expect(trigger.textContent).toContain('Properties');
 
-    await act(async () => {
-      group.querySelector('[aria-label="Front matter style: Card"]').click();
-    });
+    await act(async () => trigger.click());
+    const cardOption = Array.from(host.querySelectorAll('[role="option"]')).find((opt) =>
+      opt.textContent.includes('Card'),
+    );
+    await act(async () => cardOption.click());
     expect(onFrontMatterStyleSelect).toHaveBeenCalledWith('card');
 
     expect(
@@ -239,8 +254,9 @@ describe('SettingsPage', () => {
     delete globalThis.IS_REACT_ACT_ENVIRONMENT;
   });
 
-  it('places Front matter and Plan tasks in a dedicated Preview section with live plan preview', async () => {
+  it('switches to Preview tab and supports live plan preview and global reset confirmation', async () => {
     const onPlanStyleSelect = vi.fn();
+    const onResetAll = vi.fn();
     const host = document.createElement('div');
     const root = createRoot(host);
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -260,46 +276,46 @@ describe('SettingsPage', () => {
           onAdd: () => {},
           onRemove: () => {},
           onReset: () => {},
+          onResetAll,
         }),
       );
     });
 
-    const sections = Array.from(host.querySelectorAll('.settings-section'));
-    const appearanceSection = sections.find(
-      (s) => s.querySelector('h2')?.textContent === 'Appearance',
+    expect(host.querySelector('[aria-label="Front matter style"]')).toBeNull();
+
+    const previewNav = Array.from(host.querySelectorAll('.settings-nav-item')).find((b) =>
+      b.textContent.includes('Preview'),
     );
-    const previewSection = sections.find((s) => s.querySelector('h2')?.textContent === 'Preview');
-    expect(appearanceSection?.querySelector('[aria-label="Front matter style"]')).toBeNull();
+    await act(async () => previewNav.click());
+
+    const previewSection = host.querySelector('.settings-panel .settings-section');
     expect(previewSection?.querySelector('[aria-label="Front matter style"]')).not.toBeNull();
-    expect(previewSection?.querySelector('[aria-label="Plan tasks style"]')).not.toBeNull();
     expect(
       previewSection?.querySelector('[aria-label="Plan tasks preview"] .plan--checklist'),
     ).not.toBeNull();
 
-    await act(async () => {
-      previewSection.querySelector('[aria-label="Plan tasks style: Board"]').click();
-    });
+    const planTrigger = previewSection.querySelector('button[aria-label="Plan tasks style"]');
+    expect(planTrigger).not.toBeNull();
+    expect(planTrigger.textContent).toContain('Checklist');
+
+    await act(async () => planTrigger.click());
+    const boardOption = Array.from(previewSection.querySelectorAll('[role="option"]')).find((opt) =>
+      opt.textContent.includes('Board'),
+    );
+    await act(async () => boardOption.click());
     expect(onPlanStyleSelect).toHaveBeenCalledWith('board');
 
-    await act(async () => {
-      root.render(
-        createElement(SettingsPage, {
-          rules: [],
-          theme: 'light',
-          accent: null,
-          frontMatterStyle: 'properties',
-          planStyle: 'board',
-          onThemeSelect: () => {},
-          onAccentSelect: () => {},
-          onFrontMatterStyleSelect: () => {},
-          onPlanStyleSelect,
-          onAdd: () => {},
-          onRemove: () => {},
-          onReset: () => {},
-        }),
-      );
-    });
-    expect(host.querySelector('[aria-label="Plan tasks preview"] .plan--board')).not.toBeNull();
+    await act(async () => host.querySelector('.settings-reset-all-btn').click());
+    expect(host.querySelector('[role="dialog"]')).not.toBeNull();
+    expect(onResetAll).not.toHaveBeenCalled();
+    await act(async () => host.querySelector('.settings-modal-cancel').click());
+    expect(host.querySelector('[role="dialog"]')).toBeNull();
+    expect(onResetAll).not.toHaveBeenCalled();
+
+    await act(async () => host.querySelector('.settings-reset-all-btn').click());
+    await act(async () => host.querySelector('.settings-modal-confirm').click());
+    expect(onResetAll).toHaveBeenCalledOnce();
+    expect(host.querySelector('[role="dialog"]')).toBeNull();
 
     await act(async () => root.unmount());
     delete globalThis.IS_REACT_ACT_ENVIRONMENT;

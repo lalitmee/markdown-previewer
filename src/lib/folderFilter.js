@@ -7,13 +7,45 @@
  *  - 'a/b' : files inside folder 'a/b' (recursively, i.e. path.startsWith('a/b/'))
  */
 
-export function matchesFolder(filePath, selectedFolder) {
-  if (!selectedFolder) return true;
-  if (selectedFolder === '.') return !filePath.includes('/');
-  return filePath.startsWith(`${selectedFolder}/`);
+export const DEFAULT_FOLDER_FILTER_MODE = 'recursive';
+
+export const FOLDER_FILTER_MODES = [
+  {
+    key: 'recursive',
+    label: 'Include subfolders',
+    icon: 'account_tree',
+    title: 'Show files from the selected folder and all nested subfolders',
+  },
+  {
+    key: 'direct',
+    label: 'Direct files only',
+    icon: 'folder',
+    title: 'Show only files directly inside the selected folder',
+  },
+  {
+    key: 'hidden',
+    label: 'Hidden',
+    icon: 'visibility_off',
+    title: 'Hide the folder filter from the library toolbar',
+  },
+];
+
+const VALID_FOLDER_FILTER_MODES = new Set(FOLDER_FILTER_MODES.map((m) => m.key));
+
+export function normalizeFolderFilterMode(mode) {
+  return VALID_FOLDER_FILTER_MODES.has(mode) ? mode : DEFAULT_FOLDER_FILTER_MODE;
 }
 
-export function buildFolderOptions(files) {
+export function matchesFolder(filePath, selectedFolder, { recursive = true } = {}) {
+  if (!selectedFolder) return true;
+  if (selectedFolder === '.') return !filePath.includes('/');
+  if (!filePath.startsWith(`${selectedFolder}/`)) return false;
+  if (recursive) return true;
+  const remainder = filePath.slice(selectedFolder.length + 1);
+  return !remainder.includes('/');
+}
+
+export function buildFolderOptions(files, { recursive = true } = {}) {
   let rootCount = 0;
   const counts = new Map();
 
@@ -26,7 +58,10 @@ export function buildFolderOptions(files) {
     const dirParts = parts.slice(0, -1);
     for (let i = 0; i < dirParts.length; i++) {
       const dirPath = dirParts.slice(0, i + 1).join('/');
-      counts.set(dirPath, (counts.get(dirPath) || 0) + 1);
+      if (!counts.has(dirPath)) counts.set(dirPath, 0);
+      if (recursive || i === dirParts.length - 1) {
+        counts.set(dirPath, counts.get(dirPath) + 1);
+      }
     }
   }
 

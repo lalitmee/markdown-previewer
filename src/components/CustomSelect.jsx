@@ -43,6 +43,8 @@ export default function CustomSelect({ label, value, options, onChange, icon }) 
           : (current + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
     items[next]?.focus();
   }
+  const selectedOption = options.find((option) => option.value === value);
+  const triggerIcon = selectedOption?.icon || icon;
   return (
     <div
       className="custom-select"
@@ -62,12 +64,12 @@ export default function CustomSelect({ label, value, options, onChange, icon }) 
         aria-controls={open ? id : undefined}
         onClick={() => setOpen(!open)}
       >
-        {icon && (
+        {triggerIcon && (
           <span className="material-symbols-outlined" aria-hidden="true">
-            {icon}
+            {triggerIcon}
           </span>
         )}
-        <span>{options.find((option) => option.value === value)?.label}</span>
+        <span>{selectedOption?.label}</span>
         <span className="material-symbols-outlined" aria-hidden="true">
           expand_more
         </span>
@@ -86,7 +88,17 @@ export default function CustomSelect({ label, value, options, onChange, icon }) 
                 close();
               }}
             >
-              <span>{option.label}</span>
+              <span className="custom-select-option-main">
+                {option.icon && (
+                  <span
+                    className="material-symbols-outlined custom-select-option-ico"
+                    aria-hidden="true"
+                  >
+                    {option.icon}
+                  </span>
+                )}
+                <span>{option.label}</span>
+              </span>
               <span className="material-symbols-outlined" aria-hidden="true">
                 {value === option.value ? 'check' : ''}
               </span>

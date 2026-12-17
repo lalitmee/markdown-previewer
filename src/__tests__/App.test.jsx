@@ -772,6 +772,11 @@ describe('App recent-item limit', () => {
     expect(host.querySelectorAll('.history-item')).toHaveLength(7);
 
     await act(async () => host.querySelector('[aria-label="Settings"]').click());
+    await act(async () =>
+      Array.from(host.querySelectorAll('.settings-nav-item'))
+        .find((b) => b.textContent.includes('History'))
+        .click(),
+    );
     const limitGroup = host.querySelector('[aria-label="Recent items limit"]');
     expect(limitGroup.querySelector('[aria-pressed="true"]').textContent).toBe('10');
     await act(async () =>
@@ -790,6 +795,11 @@ describe('App recent-item limit', () => {
     localStorage.setItem('mdpv-history-limit', 'not-a-limit');
     await act(async () => root.render(createElement(App)));
     await act(async () => host.querySelector('[aria-label="Settings"]').click());
+    await act(async () =>
+      Array.from(host.querySelectorAll('.settings-nav-item'))
+        .find((b) => b.textContent.includes('History'))
+        .click(),
+    );
     expect(
       host.querySelector('[aria-label="Recent items limit"] [aria-pressed="true"]').textContent,
     ).toBe('20');
@@ -881,6 +891,11 @@ describe('App recent-item limit', () => {
   it('discards stale results when limit changes resolve out of order', async () => {
     await act(async () => root.render(createElement(App)));
     await act(async () => host.querySelector('[aria-label="Settings"]').click());
+    await act(async () =>
+      Array.from(host.querySelectorAll('.settings-nav-item'))
+        .find((b) => b.textContent.includes('History'))
+        .click(),
+    );
     const group = host.querySelector('[aria-label="Recent items limit"]');
     const pending = [];
     historyMock.trim.mockImplementation(
@@ -924,6 +939,11 @@ describe('App recent-item limit', () => {
 
     await act(async () => root.render(createElement(App)));
     await act(async () => host.querySelector('[aria-label="Settings"]').click());
+    await act(async () =>
+      Array.from(host.querySelectorAll('.settings-nav-item'))
+        .find((b) => b.textContent.includes('History'))
+        .click(),
+    );
     await act(async () => host.querySelector('[aria-label="Recent files and folders"]').click());
     await act(async () => host.querySelector('.history-open').click());
     expect(historyMock.add).toHaveBeenCalledWith(historyMock.items[0].handle, undefined, 10);

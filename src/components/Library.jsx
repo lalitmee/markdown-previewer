@@ -44,6 +44,7 @@ export default function Library({
   files,
   folderName,
   selectedFolder = '',
+  folderFilterMode = 'recursive',
   onSelectFolder,
   cache,
   query,
@@ -106,16 +107,21 @@ export default function Library({
     }
   }
   const folderPaths = duplicateFolderPaths(files);
-  const folderOptions = useMemo(() => buildFolderOptions(files), [files]);
-  const showFolderFilter = folderOptions.length > 2;
-  const activeFolderOption =
-    folderOptions.find((option) => option.path === activeFolder) || folderOptions[0];
-  const breadcrumbs = useMemo(
-    () => buildBreadcrumbs(folderName, activeFolder),
-    [folderName, activeFolder],
+  const recursiveFolders = folderFilterMode !== 'direct';
+  const folderOptions = useMemo(
+    () => buildFolderOptions(files, { recursive: recursiveFolders }),
+    [files, recursiveFolders],
   );
-  const folderFiles = activeFolder
-    ? files.filter((f) => matchesFolder(f.path, activeFolder))
+  const showFolderFilter = folderFilterMode !== 'hidden' && folderOptions.length > 2;
+  const effectiveFolder = folderFilterMode === 'hidden' ? '' : activeFolder;
+  const activeFolderOption =
+    folderOptions.find((option) => option.path === effectiveFolder) || folderOptions[0];
+  const breadcrumbs = useMemo(
+    () => buildBreadcrumbs(folderName, effectiveFolder),
+    [folderName, effectiveFolder],
+  );
+  const folderFiles = effectiveFolder
+    ? files.filter((f) => matchesFolder(f.path, effectiveFolder, { recursive: recursiveFolders }))
     : files;
   const q = (query || '').trim().toLowerCase();
   const byName = scope !== 'content';
