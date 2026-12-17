@@ -3553,7 +3553,7 @@ body {
   min-width: 240px;
   max-width: 340px;
   max-height: 360px;
-  overflow-y: auto;
+  overflow: hidden;
   padding: 6px;
   border: 1px solid var(--bor);
   border-radius: 12px;
@@ -3561,7 +3561,220 @@ body {
   box-shadow: var(--shadow);
   display: flex;
   flex-direction: column;
+  gap: 6px;
+}
+.folder-panel-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border: 1px solid var(--bor);
+  border-radius: 8px;
+  background: var(--bg);
+  transition: border-color 0.15s;
+}
+.folder-panel-search:focus-within {
+  border-color: var(--mut);
+}
+.folder-panel-search .material-symbols-outlined {
+  font-size: 16px;
+  color: var(--mut);
+  flex-shrink: 0;
+}
+.folder-panel-search input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 12.5px;
+  outline: none;
+}
+.folder-panel-search input:focus-visible {
+  outline: none;
+}
+.folder-panel-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--mut);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+.folder-panel-clear:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+.folder-panel-clear .material-symbols-outlined {
+  font-size: 15px;
+  color: inherit;
+}
+input[type="search"]::-webkit-search-cancel-button {
+  filter: grayscale(1) opacity(0.7);
+  cursor: pointer;
+}
+
+/* Code block syntax highlighting (highlight.js) — Light & Dark themes */
+.md-body pre[data-lang] {
+  position: relative;
+}
+.md-body pre[data-lang]::before {
+  content: attr(data-lang);
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1;
+  text-transform: lowercase;
+  color: var(--mut);
+  opacity: 0.75;
+  pointer-events: none;
+  user-select: none;
+}
+.hljs {
+  color: #24292f;
+}
+.hljs-comment,
+.hljs-quote {
+  color: #6e7781;
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-subst,
+.hljs-meta .hljs-keyword {
+  color: #cf222e;
+}
+.hljs-number,
+.hljs-literal,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag .hljs-attr,
+.hljs-attr {
+  color: #0550ae;
+}
+.hljs-string,
+.hljs-doctag,
+.hljs-regexp {
+  color: #0a3069;
+}
+.hljs-title,
+.hljs-title.class_,
+.hljs-title.function_,
+.hljs-section,
+.hljs-selector-id {
+  color: #8250df;
+}
+.hljs-type,
+.hljs-built_in,
+.hljs-class .hljs-title {
+  color: #953800;
+}
+.hljs-tag,
+.hljs-name,
+.hljs-attribute {
+  color: #116329;
+}
+.hljs-symbol,
+.hljs-bullet,
+.hljs-link,
+.hljs-meta {
+  color: #0550ae;
+}
+.hljs-addition {
+  color: #116329;
+  background-color: rgba(46, 160, 67, 0.14);
+}
+.hljs-deletion {
+  color: #82071e;
+  background-color: rgba(248, 81, 73, 0.14);
+}
+.hljs-emphasis {
+  font-style: italic;
+}
+.hljs-strong {
+  font-weight: 600;
+}
+
+[data-theme="dark"] .hljs {
+  color: #e6edf3;
+}
+[data-theme="dark"] .hljs-comment,
+[data-theme="dark"] .hljs-quote {
+  color: #8b949e;
+}
+[data-theme="dark"] .hljs-keyword,
+[data-theme="dark"] .hljs-selector-tag,
+[data-theme="dark"] .hljs-subst,
+[data-theme="dark"] .hljs-meta .hljs-keyword {
+  color: #ff7b72;
+}
+[data-theme="dark"] .hljs-number,
+[data-theme="dark"] .hljs-literal,
+[data-theme="dark"] .hljs-variable,
+[data-theme="dark"] .hljs-template-variable,
+[data-theme="dark"] .hljs-tag .hljs-attr,
+[data-theme="dark"] .hljs-attr {
+  color: #79c0ff;
+}
+[data-theme="dark"] .hljs-string,
+[data-theme="dark"] .hljs-doctag,
+[data-theme="dark"] .hljs-regexp {
+  color: #a5d6ff;
+}
+[data-theme="dark"] .hljs-title,
+[data-theme="dark"] .hljs-title.class_,
+[data-theme="dark"] .hljs-title.function_,
+[data-theme="dark"] .hljs-section,
+[data-theme="dark"] .hljs-selector-id {
+  color: #d2a8ff;
+}
+[data-theme="dark"] .hljs-type,
+[data-theme="dark"] .hljs-built_in,
+[data-theme="dark"] .hljs-class .hljs-title {
+  color: #ffa657;
+}
+[data-theme="dark"] .hljs-tag,
+[data-theme="dark"] .hljs-name,
+[data-theme="dark"] .hljs-attribute {
+  color: #7ee787;
+}
+[data-theme="dark"] .hljs-symbol,
+[data-theme="dark"] .hljs-bullet,
+[data-theme="dark"] .hljs-link,
+[data-theme="dark"] .hljs-meta {
+  color: #79c0ff;
+}
+[data-theme="dark"] .hljs-addition {
+  color: #aff5b4;
+  background-color: rgba(46, 160, 67, 0.22);
+}
+[data-theme="dark"] .hljs-deletion {
+  color: #ffdcd7;
+  background-color: rgba(248, 81, 73, 0.22);
+}
+.folder-panel-list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
   gap: 2px;
+}
+.folder-panel-empty {
+  padding: 12px 10px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--mut);
 }
 .folder-option {
   display: flex;
@@ -3580,7 +3793,8 @@ body {
   cursor: pointer;
   transition: background-color 0.12s;
 }
-.folder-option:hover {
+.folder-option:hover,
+.folder-option.highlighted {
   background: var(--hover);
 }
 .folder-option.selected {

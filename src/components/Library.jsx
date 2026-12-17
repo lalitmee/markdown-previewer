@@ -65,6 +65,10 @@ export default function Library({
   const excerptCache = useMemo(() => ({ source: cache, get: createExcerptCache() }), [cache]);
   const layoutRef = useRef(null);
   const folderMenuRef = useRef(null);
+  const folderSearchRef = useRef(null);
+  const folderListRef = useRef(null);
+  const [folderQuery, setFolderQuery] = useState('');
+  const [folderHighlight, setFolderHighlight] = useState(-1);
   const [internalFolder, setInternalFolder] = useState(selectedFolder);
   const activeFolder = onSelectFolder ? selectedFolder : internalFolder;
   const selectFolder = (next) => {
@@ -135,6 +139,17 @@ export default function Library({
   const folderOptions = useMemo(
     () => buildFolderOptions(files, { recursive: recursiveFolders }),
     [files, recursiveFolders],
+  );
+  const fq = folderQuery.trim().toLowerCase();
+  const visibleFolderOptions = useMemo(
+    () =>
+      fq
+        ? folderOptions.filter(
+            (option) =>
+              option.label.toLowerCase().includes(fq) || option.path.toLowerCase().includes(fq),
+          )
+        : folderOptions,
+    [folderOptions, fq],
   );
   const showFolderFilter = folderFilterMode !== 'hidden' && folderOptions.length > 2;
   const effectiveFolder = folderFilterMode === 'hidden' ? '' : activeFolder;
@@ -290,10 +305,39 @@ export default function Library({
             <details
               ref={folderMenuRef}
               className={`folder-filter${activeFolder ? ' active' : ''}`}
+              onToggle={(event) => {
+                if (event.currentTarget.open) {
+                  setFolderHighlight(-1);
+                  folderSearchRef.current?.focus();
+                } else {
+                  setFolderQuery('');
+                  setFolderHighlight(-1);
+                }
+              }}
               onKeyDown={(event) => {
                 if (event.key === 'Escape') {
                   event.currentTarget.open = false;
                   event.currentTarget.querySelector('summary').focus();
+                } else if (event.key === 'ArrowDown') {
+                  if (!visibleFolderOptions.length) return;
+                  event.preventDefault();
+                  const next = (folderHighlight + 1) % visibleFolderOptions.length;
+                  setFolderHighlight(next);
+                  folderListRef.current?.children[next]?.scrollIntoView?.({ block: 'nearest' });
+                } else if (event.key === 'ArrowUp') {
+                  if (!visibleFolderOptions.length) return;
+                  event.preventDefault();
+                  const next =
+                    folderHighlight <= 0 ? visibleFolderOptions.length - 1 : folderHighlight - 1;
+                  setFolderHighlight(next);
+                  folderListRef.current?.children[next]?.scrollIntoView?.({ block: 'nearest' });
+                } else if (event.key === 'Enter' && folderHighlight >= 0) {
+                  const chosen = visibleFolderOptions[folderHighlight];
+                  if (chosen) {
+                    event.preventDefault();
+                    selectFolder(chosen.path);
+                    event.currentTarget.open = false;
+                  }
                 }
               }}
             >
@@ -308,35 +352,98 @@ export default function Library({
                   expand_more
                 </span>
               </summary>
-              <div className="folder-panel" role="listbox" aria-label="Folders">
-                {folderOptions.map((option) => {
-                  const selected = option.path === activeFolder;
-                  return (
+              <div className="folder-panel">
+                <div className="folder-panel-search">
+                  <span className="material-symbols-outlined" aria-hidden="true">
+                    search
+                  </span>
+                  <input
+                    ref={folderSearchRef}
+                    type="text"
+                    placeholder="Search folders…"
+                    aria-label="Search folders"
+                    value={folderQuery}
+                    onChange={(event) => {
+                      const val = event.target.value;
+                      setFolderQuery(val);
+                      setFolderHighlight(val.trim() ? 0 : -1);
+                    }}
+                  />
+                  {folderQuery && (
                     <button
                       type="button"
-                      key={option.path || '__all__'}
-                      role="option"
-                      aria-selected={selected}
-                      className={`folder-option${selected ? ' selected' : ''}`}
-                      style={{ '--depth': option.depth }}
+                      className="folder-panel-clear"
+                      aria-label="Clear folder search"
                       onClick={() => {
-                        selectFolder(option.path);
-                        if (folderMenuRef.current) folderMenuRef.current.open = false;
+                        setFolderQuery('');
+                        setFolderHighlight(-1);
+                        folderSearchRef.current?.focus();
                       }}
                     >
-                      <span className="folder-option-main">
-                        <span
-                          className="material-symbols-outlined folder-option-ico"
-                          aria-hidden="true"
-                        >
-                          {option.path === '' ? 'folder_copy' : selected ? 'folder_open' : 'folder'}
-                        </span>
-                        <span className="folder-option-name">{option.label}</span>
-                      </span>
-                      <span className="folder-option-count">{option.count}</span>
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 14 14"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.75"
+                        strokeLinecap="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M3.5 3.5L10.5 10.5M10.5 3.5L3.5 10.5" />
+                      </svg>
                     </button>
-                  );
-                })}
+                  )}
+                </div>
+                <div
+                  ref={folderListRef}
+                  className="folder-panel-list"
+                  role="listbox"
+                  aria-label="Folders"
+                >
+                  {visibleFolderOptions.length === 0 ? (
+                    <div className="folder-panel-empty">No matching folders</div>
+                  ) : (
+                    visibleFolderOptions.map((option, index) => {
+                      const selected = option.path === activeFolder;
+                      const highlighted = index === folderHighlight;
+                      return (
+                        <button
+                          type="button"
+                          key={option.path || '__all__'}
+                          role="option"
+                          aria-selected={selected}
+                          className={`folder-option${selected ? ' selected' : ''}${
+                            highlighted ? ' highlighted' : ''
+                          }`}
+                          style={{ '--depth': fq ? 0 : option.depth }}
+                          onMouseEnter={() => setFolderHighlight(index)}
+                          onClick={() => {
+                            selectFolder(option.path);
+                            if (folderMenuRef.current) folderMenuRef.current.open = false;
+                          }}
+                        >
+                          <span className="folder-option-main">
+                            <span
+                              className="material-symbols-outlined folder-option-ico"
+                              aria-hidden="true"
+                            >
+                              {option.path === ''
+                                ? 'folder_copy'
+                                : selected
+                                  ? 'folder_open'
+                                  : 'folder'}
+                            </span>
+                            <span className="folder-option-name">
+                              {fq && option.path ? option.path : option.label}
+                            </span>
+                          </span>
+                          <span className="folder-option-count">{option.count}</span>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
               </div>
             </details>
           )}

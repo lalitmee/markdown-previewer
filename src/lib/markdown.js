@@ -358,14 +358,20 @@ async function highlightCode(html) {
   const hljsMod = await import('highlight.js');
   const hljs = hljsMod.default || hljsMod;
   codes.forEach((el) => {
-    const langGuess = (el.className || '').replace(/^language-/, '').trim();
+    const langMatch = (el.className || '').match(/(?:^|\s)language-([^\s]+)/);
+    const langGuess = langMatch ? langMatch[1].toLowerCase() : '';
     try {
       const lang = langGuess && hljs.getLanguage(langGuess);
-      if (lang)
+      if (lang) {
         el.innerHTML = hljs.highlight(el.textContent, {
           language: langGuess,
         }).value;
-      else el.innerHTML = hljs.highlightAuto(el.textContent).value;
+        el.parentElement?.setAttribute('data-lang', langGuess);
+      } else {
+        const auto = hljs.highlightAuto(el.textContent);
+        el.innerHTML = auto.value;
+        if (auto.language) el.parentElement?.setAttribute('data-lang', auto.language);
+      }
       el.classList.add('hljs');
     } catch (_) {
       // leave block as-is
