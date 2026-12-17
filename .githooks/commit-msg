@@ -32,10 +32,10 @@ EOF
   exit 1
 fi
 
-# Enforce header max length (100 chars).
-if [ "${#HEADER}" -gt 100 ]; then
+# Enforce header max length (52 chars).
+if [ "${#HEADER}" -gt 52 ]; then
   cat >&2 <<EOF
-Commit message header is too long (${#HEADER} > 100 characters):
+Commit message header is too long (${#HEADER} > 52 characters):
   $HEADER
 EOF
   exit 1
