@@ -2380,6 +2380,7 @@ body {
   color: var(--pfg);
   outline: none;
 }
+.table-dialog-align,
 .table-dialog-reset {
   display: inline-flex;
   align-items: center;
@@ -2401,10 +2402,12 @@ body {
     border-color 150ms ease,
     transform 150ms ease;
 }
+.table-dialog-align:hover,
 .table-dialog-reset:hover {
   border-color: var(--plink);
   background: var(--hover);
 }
+.table-dialog-align .material-symbols-outlined,
 .table-dialog-reset .material-symbols-outlined {
   font-size: 17px;
 }

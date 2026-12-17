@@ -8,6 +8,7 @@ import { positionFilterMenu } from '../lib/filterMenuPosition';
 import {
   applyTableState,
   autoFitColumn,
+  cycleTableAlign,
   decorateTables,
   getColumnValues,
   resetTableView,
@@ -40,9 +41,23 @@ export default function TableModal({
   const [searchQuery, setSearchQuery] = useState('');
   const menuOpen = menu !== null;
   const currentView = tableState[tableIndex] || {};
-  const hasCustomizations = ['filters', 'hidden', 'widths'].some(
-    (key) => Object.keys(currentView[key] || {}).length > 0,
-  );
+  const hasCustomizations =
+    Boolean(currentView.tableAlign) ||
+    ['filters', 'hidden', 'widths', 'align'].some(
+      (key) => Object.keys(currentView[key] || {}).length > 0,
+    );
+  const tableAlign = currentView.tableAlign || '';
+  const alignIcon =
+    tableAlign === 'left'
+      ? 'format_align_left'
+      : tableAlign === 'center'
+        ? 'format_align_center'
+        : tableAlign === 'right'
+          ? 'format_align_right'
+          : 'format_align_justify';
+  const alignLabel = tableAlign
+    ? `Table alignment: ${tableAlign} (click to cycle)`
+    : 'Table alignment: auto (click to cycle)';
 
   function requestClose() {
     if (closingRef.current) return;
@@ -252,10 +267,22 @@ export default function TableModal({
         <header className="table-dialog-header">
           <div>
             <h2 id="table-dialog-title">Table {tableIndex + 1}</h2>
-            <p>Filter rows, resize columns, or hide columns.</p>
+            <p>Filter rows, align text, resize, or hide columns.</p>
           </div>
           <div className="table-dialog-actions">
             <span className="table-dialog-count" ref={countRef} aria-live="polite" />
+            <button
+              className="table-dialog-align"
+              type="button"
+              onClick={() => setTableState((prev) => cycleTableAlign(prev, tableIndex))}
+              title={alignLabel}
+              aria-label={alignLabel}
+            >
+              <span className="material-symbols-outlined" aria-hidden="true">
+                {alignIcon}
+              </span>
+              {tableAlign ? tableAlign[0].toUpperCase() + tableAlign.slice(1) : 'Auto'}
+            </button>
             <div className="mp-filter-search table-dialog-search">
               <span className="material-symbols-outlined" aria-hidden="true">
                 search

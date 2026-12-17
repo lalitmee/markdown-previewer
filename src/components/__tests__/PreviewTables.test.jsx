@@ -86,6 +86,7 @@ describe('expanded table', () => {
     expect(actions).not.toBeNull();
     expect(Array.from(actions.children).map((node) => node.className)).toEqual([
       'table-dialog-count',
+      'table-dialog-align',
       'mp-filter-search table-dialog-search',
       'table-dialog-close',
     ]);

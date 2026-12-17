@@ -32,6 +32,15 @@ EOF
   exit 1
 fi
 
+# Enforce header max length (100 chars).
+if [ "${#HEADER}" -gt 100 ]; then
+  cat >&2 <<EOF
+Commit message header is too long (${#HEADER} > 100 characters):
+  $HEADER
+EOF
+  exit 1
+fi
+
 # Reject co-author trailers.
 if grep -Eiq '^co-authored-by:' "$MSG_FILE"; then
   echo "Commit message must not include Co-authored-by trailers." >&2
