@@ -23,12 +23,14 @@
     "dompurify": "^3.4.16",
     "highlight.js": "^11.10.0",
     "html-to-pdfmake": "^2.5.36",
+    "js-yaml": "^5.6.0",
     "marked": "^14.1.2",
     "material-symbols": "^0.47.4",
     "mermaid": "^11.12.0",
     "pdfmake": "^0.3.12",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "smol-toml": "^1.9.1"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

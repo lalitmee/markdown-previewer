@@ -10,6 +10,7 @@
     "includes": [
       "**",
       "!docs/export-samples",
+      "!samples",
       "!**/node_modules",
       "!**/dist",
       "!**/coverage",

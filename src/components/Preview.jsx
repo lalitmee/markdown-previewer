@@ -24,6 +24,8 @@ export default function Preview({
   tableState,
   setTableState,
   theme,
+  frontMatterStyle = 'properties',
+  planStyle = 'checklist',
   folderHandle,
   mode,
   editorFont,
@@ -48,7 +50,10 @@ export default function Preview({
     if (expandedTable === null) return '';
     const source = document.createElement('div');
     source.innerHTML = html;
-    return source.querySelectorAll('table')[expandedTable.index]?.outerHTML || '';
+    return (
+      source.querySelectorAll('table:not(.mp-fm-table):not(.plan-table)')[expandedTable.index]
+        ?.outerHTML || ''
+    );
   }, [html, expandedTable]);
 
   const fontTheme = EditorView.theme({
@@ -62,7 +67,7 @@ export default function Preview({
     onProcessingChange?.({ id, message: 'Rendering preview' });
     (async () => {
       try {
-        const rendered = await renderMarkdown(text, theme);
+        const rendered = await renderMarkdown(text, theme, { frontMatterStyle, planStyle });
         const inlined = await inlineImages(rendered, folderHandle, entry ? entry.path : '');
         if (!cancelled) setHtml(inlined);
       } catch (_) {
@@ -77,7 +82,17 @@ export default function Preview({
     return () => {
       cancelled = true;
     };
-  }, [text, theme, entry, folderHandle, onNotice, onProcessingChange, previewId]);
+  }, [
+    text,
+    theme,
+    frontMatterStyle,
+    planStyle,
+    entry,
+    folderHandle,
+    onNotice,
+    onProcessingChange,
+    previewId,
+  ]);
 
   useLayoutEffect(() => {
     if (html === null || !initialScroll || scrollRestoredRef.current) return;
@@ -190,6 +205,47 @@ export default function Preview({
   }
 
   function onClick(e) {
+    const rawBtn = e.target.closest('.preview-document [data-fm-toggle="raw"]');
+    if (rawBtn) {
+      const section = rawBtn.closest('.mp-fm');
+      if (!section) return;
+      const nextRaw = section.dataset.raw !== 'true';
+      if (nextRaw) {
+        section.dataset.raw = 'true';
+        delete section.dataset.collapsed;
+        const collapseBtn = section.querySelector('[data-fm-toggle="collapse"]');
+        if (collapseBtn) collapseBtn.setAttribute('aria-expanded', 'true');
+      } else {
+        delete section.dataset.raw;
+      }
+      rawBtn.setAttribute('aria-pressed', String(nextRaw));
+      const format = section.dataset.fmFormat || 'YAML';
+      const isCard = section.dataset.fmStyle === 'card';
+      const labelEl = rawBtn.querySelector('.mp-fm-raw-label') || rawBtn;
+      labelEl.textContent = nextRaw
+        ? isCard
+          ? 'Card view'
+          : 'Formatted'
+        : isCard
+          ? 'View raw'
+          : `Raw ${format}`;
+      const formattedEl = section.querySelector('.mp-fm-formatted');
+      const rawEl = section.querySelector('.mp-fm-raw');
+      if (formattedEl) formattedEl.hidden = nextRaw;
+      if (rawEl) rawEl.hidden = !nextRaw;
+      return;
+    }
+    const fmBar = e.target.closest('.preview-document .mp-fm-bar');
+    if (fmBar) {
+      const section = fmBar.closest('.mp-fm');
+      if (!section) return;
+      const nextCollapsed = section.dataset.collapsed !== 'true';
+      if (nextCollapsed) section.dataset.collapsed = 'true';
+      else delete section.dataset.collapsed;
+      const collapseBtn = section.querySelector('[data-fm-toggle="collapse"]');
+      if (collapseBtn) collapseBtn.setAttribute('aria-expanded', String(!nextCollapsed));
+      return;
+    }
     const toggle = e.target.closest('.preview-document :is(.mp-hide, .mp-chip)');
     if (toggle) {
       const { t, c } = toggle.dataset;

@@ -124,109 +124,111 @@ export function startColumnResize(event, setTableState) {
 // rendered body. Idempotent: already-decorated tables are skipped.
 export function decorateTables(bodyEl, { interactive = true, tableIndex } = {}) {
   if (!bodyEl) return;
-  Array.from(bodyEl.querySelectorAll('table')).forEach((table, t) => {
-    if (table.classList.contains('mp-table')) return;
-    const index = tableIndex ?? t;
-    table.classList.add('mp-table');
-    table.dataset.t = index;
+  Array.from(bodyEl.querySelectorAll('table:not(.mp-fm-table):not(.plan-table)')).forEach(
+    (table, t) => {
+      if (table.classList.contains('mp-table')) return;
+      const index = tableIndex ?? t;
+      table.classList.add('mp-table');
+      table.dataset.t = index;
 
-    const colgroup = document.createElement('colgroup');
-    const headers = Array.from(table.querySelectorAll('thead th'));
-    headers.forEach(() => {
-      colgroup.appendChild(document.createElement('col'));
-    });
-    table.insertBefore(colgroup, table.firstChild);
+      const colgroup = document.createElement('colgroup');
+      const headers = Array.from(table.querySelectorAll('thead th'));
+      headers.forEach(() => {
+        colgroup.appendChild(document.createElement('col'));
+      });
+      table.insertBefore(colgroup, table.firstChild);
 
-    headers.forEach((th, c) => {
-      th.dataset.label = th.textContent.trim();
-      th.classList.add('mp-th');
+      headers.forEach((th, c) => {
+        th.dataset.label = th.textContent.trim();
+        th.classList.add('mp-th');
 
-      const handle = document.createElement('span');
-      handle.className = 'mp-resize';
-      handle.dataset.t = index;
-      handle.dataset.c = c;
-      handle.title = 'Drag to resize column';
-      th.appendChild(handle);
+        const handle = document.createElement('span');
+        handle.className = 'mp-resize';
+        handle.dataset.t = index;
+        handle.dataset.c = c;
+        handle.title = 'Drag to resize column';
+        th.appendChild(handle);
 
-      const hide = document.createElement('button');
-      hide.type = 'button';
-      hide.className = 'mp-hide';
-      hide.dataset.t = index;
-      hide.dataset.c = c;
-      hide.title = 'Hide column';
-      hide.setAttribute('aria-label', `Hide column ${th.dataset.label || c + 1}`);
-      const ico = document.createElement('span');
-      ico.className = 'material-symbols-outlined';
-      ico.setAttribute('aria-hidden', 'true');
-      // Eye-with-slash reads as "hide"; chevrons read as move/reorder.
-      ico.textContent = 'visibility_off';
-      hide.appendChild(ico);
-      th.appendChild(hide);
+        const hide = document.createElement('button');
+        hide.type = 'button';
+        hide.className = 'mp-hide';
+        hide.dataset.t = index;
+        hide.dataset.c = c;
+        hide.title = 'Hide column';
+        hide.setAttribute('aria-label', `Hide column ${th.dataset.label || c + 1}`);
+        const ico = document.createElement('span');
+        ico.className = 'material-symbols-outlined';
+        ico.setAttribute('aria-hidden', 'true');
+        // Eye-with-slash reads as "hide"; chevrons read as move/reorder.
+        ico.textContent = 'visibility_off';
+        hide.appendChild(ico);
+        th.appendChild(hide);
 
-      if (!interactive) return;
+        if (!interactive) return;
 
-      const filter = document.createElement('button');
-      filter.type = 'button';
-      filter.className = 'mp-filter';
-      filter.dataset.t = index;
-      filter.dataset.c = c;
-      filter.title = 'Filter column';
-      filter.setAttribute('aria-label', `Filter column ${th.dataset.label || c + 1}`);
-      const filterIcon = document.createElement('span');
-      filterIcon.className = 'material-symbols-outlined';
-      filterIcon.setAttribute('aria-hidden', 'true');
-      filterIcon.textContent = 'filter_alt';
-      filter.appendChild(filterIcon);
-      th.appendChild(filter);
-    });
+        const filter = document.createElement('button');
+        filter.type = 'button';
+        filter.className = 'mp-filter';
+        filter.dataset.t = index;
+        filter.dataset.c = c;
+        filter.title = 'Filter column';
+        filter.setAttribute('aria-label', `Filter column ${th.dataset.label || c + 1}`);
+        const filterIcon = document.createElement('span');
+        filterIcon.className = 'material-symbols-outlined';
+        filterIcon.setAttribute('aria-hidden', 'true');
+        filterIcon.textContent = 'filter_alt';
+        filter.appendChild(filterIcon);
+        th.appendChild(filter);
+      });
 
-    // wrap > (scroll > table) + rail keeps the rail pinned to the right edge,
-    // outside the horizontal scroll area.
-    const wrap = document.createElement('div');
-    wrap.className = 'mp-table-wrap';
-    table.parentNode.insertBefore(wrap, table);
-    if (!interactive) {
-      const toolbar = document.createElement('div');
-      toolbar.className = 'mp-table-toolbar';
-      const expand = document.createElement('button');
-      expand.type = 'button';
-      expand.className = 'mp-expand';
-      expand.dataset.t = index;
-      expand.title = 'Expand table';
-      expand.setAttribute('aria-label', `Expand table ${index + 1}`);
-      expand.innerHTML =
-        '<span class="material-symbols-outlined" aria-hidden="true">open_in_full</span>';
-      const summary = document.createElement('span');
-      summary.className = 'mp-table-summary';
-      const reset = document.createElement('button');
-      reset.type = 'button';
-      reset.className = 'mp-table-reset';
-      reset.dataset.t = index;
-      reset.hidden = true;
-      reset.title = 'Reset table';
-      reset.setAttribute('aria-label', `Reset table ${index + 1}`);
-      reset.innerHTML =
-        '<span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>';
-      toolbar.append(reset, expand);
-      wrap.append(toolbar, summary);
-    }
-    const content = document.createElement('div');
-    content.className = 'mp-table-content';
-    const scroll = document.createElement('div');
-    scroll.className = 'mp-table-scroll';
-    scroll.appendChild(table);
-    content.appendChild(scroll);
-    const rail = document.createElement('div');
-    rail.className = 'mp-col-rail';
-    rail.dataset.t = index;
-    content.appendChild(rail);
-    wrap.appendChild(content);
-    const empty = document.createElement('p');
-    empty.className = 'mp-table-empty';
-    empty.hidden = true;
-    empty.textContent = 'No rows match these filters.';
-    wrap.appendChild(empty);
-  });
+      // wrap > (scroll > table) + rail keeps the rail pinned to the right edge,
+      // outside the horizontal scroll area.
+      const wrap = document.createElement('div');
+      wrap.className = 'mp-table-wrap';
+      table.parentNode.insertBefore(wrap, table);
+      if (!interactive) {
+        const toolbar = document.createElement('div');
+        toolbar.className = 'mp-table-toolbar';
+        const expand = document.createElement('button');
+        expand.type = 'button';
+        expand.className = 'mp-expand';
+        expand.dataset.t = index;
+        expand.title = 'Expand table';
+        expand.setAttribute('aria-label', `Expand table ${index + 1}`);
+        expand.innerHTML =
+          '<span class="material-symbols-outlined" aria-hidden="true">open_in_full</span>';
+        const summary = document.createElement('span');
+        summary.className = 'mp-table-summary';
+        const reset = document.createElement('button');
+        reset.type = 'button';
+        reset.className = 'mp-table-reset';
+        reset.dataset.t = index;
+        reset.hidden = true;
+        reset.title = 'Reset table';
+        reset.setAttribute('aria-label', `Reset table ${index + 1}`);
+        reset.innerHTML =
+          '<span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>';
+        toolbar.append(reset, expand);
+        wrap.append(toolbar, summary);
+      }
+      const content = document.createElement('div');
+      content.className = 'mp-table-content';
+      const scroll = document.createElement('div');
+      scroll.className = 'mp-table-scroll';
+      scroll.appendChild(table);
+      content.appendChild(scroll);
+      const rail = document.createElement('div');
+      rail.className = 'mp-col-rail';
+      rail.dataset.t = index;
+      content.appendChild(rail);
+      wrap.appendChild(content);
+      const empty = document.createElement('p');
+      empty.className = 'mp-table-empty';
+      empty.hidden = true;
+      empty.textContent = 'No rows match these filters.';
+      wrap.appendChild(empty);
+    },
+  );
 }
 
 const RAIL_MOTION_MS = 190;

@@ -5,11 +5,17 @@ const EXCERPT_INPUT_LIMIT = 8192;
 const EXCERPT_LENGTH = 240;
 
 export function excerpt(text) {
-  let prefix = text.slice(0, EXCERPT_INPUT_LIMIT);
-  if (prefix.startsWith('---\n') || prefix.startsWith('---\r\n')) {
-    const end = /\r?\n---(?:\r?\n|$)/.exec(prefix.slice(3));
+  let prefix = text.slice(0, EXCERPT_INPUT_LIMIT).replace(/^\uFEFF/, '');
+  const fmFence = /^(---|\+\+\+|;;;)[ \t]*\r?\n/.exec(prefix);
+  if (fmFence) {
+    const marker = fmFence[1];
+    const closeRe =
+      marker === '---'
+        ? /\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/
+        : new RegExp(`\\r?\\n${marker.replace(/[+]/g, '\\+')}[ \\t]*(?:\\r?\\n|$)`);
+    const end = closeRe.exec(prefix.slice(fmFence[0].length - 1));
     if (!end) return '';
-    prefix = prefix.slice(3 + end.index + end[0].length);
+    prefix = prefix.slice(fmFence[0].length - 1 + end.index + end[0].length);
   }
   // Splitting also hides a fence that runs beyond the bounded prefix.
   const prose = prefix

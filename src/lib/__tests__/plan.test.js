@@ -134,4 +134,41 @@ describe('renderMarkdown plan integration', () => {
     expect(html).not.toContain('plan-title');
     expect(html).toContain('<h1');
   });
+
+  it('renders all plan task view styles and progress summary', async () => {
+    const yamlPlan = [
+      '---',
+      'name: Rollout',
+      'overview: Ship v2',
+      'todos:',
+      '  - id: step-1',
+      '    content: Done task',
+      '    status: completed',
+      '  - id: step-2',
+      '    content: Active task',
+      '    status: in_progress',
+      '  - id: step-3',
+      '    content: Dropped task',
+      '    status: cancelled',
+      'isProject: false',
+      '---',
+      '',
+      '```js',
+      'const ok = true;',
+      '```',
+    ].join('\n');
+
+    for (const style of ['checklist', 'board', 'table', 'compact', 'grouped']) {
+      const html = await renderMarkdown(yamlPlan, 'light', { planStyle: style });
+      expect(html).toContain(`data-plan-style="${style}"`);
+      expect(html).toContain('plan-progress');
+      expect(html).toContain('1/3 completed');
+      expect(html).toContain('hljs');
+    }
+
+    const boardHtml = await renderMarkdown(yamlPlan, 'light', { planStyle: 'board' });
+    expect(boardHtml).toContain('plan-col--cancelled');
+    const tableHtml = await renderMarkdown(yamlPlan, 'light', { planStyle: 'table' });
+    expect(tableHtml).toContain('class="plan-table"');
+  });
 });

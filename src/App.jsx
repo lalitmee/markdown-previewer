@@ -12,6 +12,7 @@ import { contrastForeground } from './lib/accent';
 import { buildStandaloneHtml, downloadPdf } from './lib/documentExport';
 import { resolveDocumentLink } from './lib/documentLinks';
 import { DEFAULT_EXCLUDES, parseRules } from './lib/excludes';
+import { DEFAULT_FRONTMATTER_STYLE, normalizeFrontMatterStyle } from './lib/frontmatter';
 import {
   listMdFiles,
   pickFolder,
@@ -21,6 +22,7 @@ import {
   saveFileText,
 } from './lib/fs-access';
 import { createHistory } from './lib/history';
+import { DEFAULT_PLAN_STYLE, normalizePlanStyle } from './lib/plan';
 import { getPasteTitle, isMarkdownName } from './lib/search';
 
 const history = createHistory();
@@ -32,6 +34,8 @@ const WIDTH_KEY = 'mdpv-width';
 const VIEWMODE_KEY = 'mdpv-viewmode';
 const SCOPE_KEY = 'mdpv-searchscope';
 const EXCLUDES_KEY = 'mdpv-excludes';
+const FRONTMATTER_STYLE_KEY = 'mdpv-frontmatter-style';
+const PLAN_STYLE_KEY = 'mdpv-plan-style';
 const HISTORY_LIMIT_KEY = 'mdpv-history-limit';
 const HISTORY_LIMIT_OPTIONS = [5, 10, 20, 50];
 const FONT_OPTIONS = [
@@ -126,10 +130,35 @@ export default function App() {
   }, []);
   const [theme, setTheme] = useState(() => loadStored(THEME_KEY, 'system'));
   const [accent, setAccent] = useState(() => loadStored(ACCENT_KEY, '') || null);
+  const [frontMatterStyle, setFrontMatterStyle] = useState(() =>
+    normalizeFrontMatterStyle(loadStored(FRONTMATTER_STYLE_KEY, DEFAULT_FRONTMATTER_STYLE)),
+  );
+  function pickFrontMatterStyle(nextStyle) {
+    const normalized = normalizeFrontMatterStyle(nextStyle);
+    setFrontMatterStyle(normalized);
+    try {
+      localStorage.setItem(FRONTMATTER_STYLE_KEY, normalized);
+    } catch (_) {
+      /* ignore */
+    }
+  }
+  const [planStyle, setPlanStyle] = useState(() =>
+    normalizePlanStyle(loadStored(PLAN_STYLE_KEY, DEFAULT_PLAN_STYLE)),
+  );
+  function pickPlanStyle(nextStyle) {
+    const normalized = normalizePlanStyle(nextStyle);
+    setPlanStyle(normalized);
+    try {
+      localStorage.setItem(PLAN_STYLE_KEY, normalized);
+    } catch (_) {
+      /* ignore */
+    }
+  }
   const [view, setView] = useState(() =>
     window.location.pathname === '/settings' ? 'settings' : 'picker',
   ); // picker | paste | library | preview | settings
   const [folder, setFolder] = useState(null); // { name, handle }
+  const [selectedFolder, setSelectedFolder] = useState('');
   const [files, setFiles] = useState([]);
   const [sortOrder, setSortOrder] = useState(() => {
     const saved = loadStored('mdpv-sort', 'name-asc');
@@ -382,6 +411,7 @@ export default function App() {
     documentBackRef.current = [];
     folderScrollRef.current = 0;
     setFolder({ name, handle });
+    setSelectedFolder('');
     setFiles(md);
     setActive(null);
     transitionView('library');
@@ -777,6 +807,8 @@ export default function App() {
       const html = await buildStandaloneHtml({
         text,
         theme,
+        frontMatterStyle,
+        planStyle,
         folderHandle: folder?.handle || null,
         activePath: active?.path || '',
         title: active?.name || '',
@@ -810,6 +842,8 @@ export default function App() {
       const html = await buildStandaloneHtml({
         text,
         theme,
+        frontMatterStyle,
+        planStyle,
         folderHandle: folder?.handle || null,
         activePath: active?.path || '',
         title: active?.name || '',
@@ -903,6 +937,8 @@ export default function App() {
             key={folder ? folder.name : 'lib'}
             files={files}
             folderName={folder ? folder.name : ''}
+            selectedFolder={selectedFolder}
+            onSelectFolder={setSelectedFolder}
             cache={cacheRef.current}
             indexed={indexed}
             activity={activity}
@@ -932,9 +968,13 @@ export default function App() {
             rules={excludes}
             theme={theme}
             accent={accent}
+            frontMatterStyle={frontMatterStyle}
+            planStyle={planStyle}
             historyLimit={historyLimit}
             onThemeSelect={setTheme}
             onAccentSelect={setAccent}
+            onFrontMatterStyleSelect={pickFrontMatterStyle}
+            onPlanStyleSelect={pickPlanStyle}
             onHistoryLimitSelect={pickHistoryLimit}
             onAdd={(rule) => applyExcludes([...excludes, rule])}
             onRemove={(i) => applyExcludes(excludes.filter((_, j) => j !== i))}
@@ -956,6 +996,8 @@ export default function App() {
             tableState={tableState}
             setTableState={setTableState}
             theme={theme}
+            frontMatterStyle={frontMatterStyle}
+            planStyle={planStyle}
             folderHandle={folder ? folder.handle : null}
             mode={mode}
             editorFont={editorFont}

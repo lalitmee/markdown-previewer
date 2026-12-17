@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { createExcerptCache, excerpt } from '../excerpt';
 
 describe('library excerpts', () => {
-  it('strips frontmatter, fenced code, links, images, and HTML', () => {
+  it('strips YAML, TOML, and JSON frontmatter, fenced code, links, images, and HTML', () => {
     expect(
       excerpt(
         '---\ntitle: Hidden\n---\n# Hello\n```js\nhidden()\n```\n[guide](guide.md) ![diagram](image.png) <b>world</b>',
       ),
     ).toBe('Hello guide diagram world');
+    expect(excerpt('+++\ntitle = "Hidden"\n+++\n# TOML Body')).toBe('TOML Body');
+    expect(excerpt('\uFEFF;;;\n{"title": "Hidden"}\n;;;\n# JSON Body')).toBe('JSON Body');
   });
 
   it('bounds work before parsing, including malformed Markdown', () => {

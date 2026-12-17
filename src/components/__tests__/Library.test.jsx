@@ -283,3 +283,60 @@ describe('Library search scope', () => {
     expect(buttons[0].querySelector('.snippet mark').textContent).toBe('needle');
   });
 });
+
+describe('Library folder filter and breadcrumb presentation', () => {
+  it('filters files by selected folder and updates interactive breadcrumbs', async () => {
+    const entries = [
+      file('README.md', 'README.md'),
+      file('01.md', 'samples/01.md'),
+      file('a.md', 'docs/export-samples/a.md'),
+      file('b.md', 'docs/plans/b.md'),
+    ];
+    const host = document.createElement('div');
+    const root = createRoot(host);
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+    await act(async () => {
+      root.render(
+        createElement(Library, {
+          files: entries,
+          folderName: 'markdown-previewer',
+          cache: new Map(),
+          query: '',
+          scope: 'name',
+          viewMode: 'grid',
+          onOpen: () => {},
+        }),
+      );
+    });
+
+    expect(host.querySelectorAll('.card')).toHaveLength(4);
+    const folderOptions = Array.from(host.querySelectorAll('.folder-option'));
+    expect(folderOptions.length).toBeGreaterThan(2);
+
+    // Select nested folder docs/export-samples
+    const exportOption = folderOptions.find(
+      (btn) => btn.querySelector('.folder-option-name')?.textContent === 'export-samples/',
+    );
+    await act(async () => exportOption.click());
+
+    expect(host.querySelectorAll('.card')).toHaveLength(1);
+    expect(host.querySelector('.result-count')?.textContent).toContain('1 of 4 files');
+    expect(host.querySelector('.crumb-current')?.textContent).toBe('export-samples');
+
+    // Click parent breadcrumb "docs" to widen to all docs/* files
+    const docsCrumb = Array.from(host.querySelectorAll('.crumb-btn')).find(
+      (btn) => btn.textContent === 'docs',
+    );
+    await act(async () => docsCrumb.click());
+    expect(host.querySelectorAll('.card')).toHaveLength(2);
+    expect(host.querySelector('.result-count')?.textContent).toContain('2 of 4 files');
+
+    // Clear folder filter
+    await act(async () => host.querySelector('[aria-label="Clear folder filter"]').click());
+    expect(host.querySelectorAll('.card')).toHaveLength(4);
+
+    await act(async () => root.unmount());
+    delete globalThis.IS_REACT_ACT_ENVIRONMENT;
+  });
+});

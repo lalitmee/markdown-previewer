@@ -164,4 +164,32 @@ describe('renderMarkdown', () => {
     const html = await renderMarkdown('```js\nconst a = 1;\n```');
     expect(html).toContain('hljs');
   });
+
+  it('renders YAML front matter cleanly instead of as an hr and setext heading', async () => {
+    const src = [
+      '---',
+      'date: 2026-12-16',
+      'updated: 2026-12-17',
+      'status: Draft',
+      'repos: [metric-mind, admin_panel]',
+      'jira: NYS-4430',
+      'tags: [metric-mind, analytics, design]',
+      '---',
+      '',
+      '# Design for review',
+    ].join('\n');
+    const html = await renderMarkdown(src, 'dark', { frontMatterStyle: 'properties' });
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    expect(doc.querySelector('hr')).toBeNull();
+    expect(doc.querySelector('h2')).toBeNull();
+    expect(doc.querySelector('h1')?.textContent).toBe('Design for review');
+    expect(doc.querySelector('.mp-fm--properties')).not.toBeNull();
+    expect(doc.querySelectorAll('.mp-fm-row')).toHaveLength(6);
+    expect(doc.querySelectorAll('.mp-fm-icon').length).toBeGreaterThan(0);
+
+    const hiddenHtml = await renderMarkdown(src, 'light', { frontMatterStyle: 'hidden' });
+    const hiddenDoc = new DOMParser().parseFromString(hiddenHtml, 'text/html');
+    expect(hiddenDoc.querySelector('.mp-fm')).toBeNull();
+    expect(hiddenDoc.querySelector('h1')?.textContent).toBe('Design for review');
+  });
 });

@@ -317,6 +317,8 @@ describe('document export', () => {
       expect(build).toHaveBeenCalledWith({
         text: '# Edited export',
         theme: 'system',
+        frontMatterStyle: 'properties',
+        planStyle: 'checklist',
         folderHandle: null,
         activePath: 'selected.md',
         title: 'selected.md',
@@ -361,6 +363,8 @@ describe('document export', () => {
     expect(build).toHaveBeenCalledWith({
       text: '# Edited PDF guide',
       theme: 'system',
+      frontMatterStyle: 'properties',
+      planStyle: 'checklist',
       folderHandle: null,
       activePath: 'selected.md',
       title: 'selected.md',

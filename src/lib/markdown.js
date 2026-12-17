@@ -1,6 +1,7 @@
 import DOMPurify from 'dompurify';
 import { marked } from 'marked';
-import { parsePlan, planToHtml } from './plan';
+import { DEFAULT_FRONTMATTER_STYLE, extractFrontMatter, frontMatterToHtml } from './frontmatter';
+import { DEFAULT_PLAN_STYLE, parsePlan, planToHtml } from './plan';
 import { escapeHtml } from './search';
 
 let initializedMermaidConfig = null;
@@ -151,15 +152,42 @@ export function extractMermaidFences(src) {
 export async function renderMarkdown(text, theme = 'light', options = {}) {
   const plan = parsePlan(text);
   if (plan) {
-    let html = DOMPurify.sanitize(planToHtml(plan));
-    if (plan.rest) html += DOMPurify.sanitize(marked.parse(plan.rest, { gfm: true }));
+    let html = DOMPurify.sanitize(planToHtml(plan, options.planStyle ?? DEFAULT_PLAN_STYLE), {
+      USE_PROFILES: { html: true, svg: true, svgFilters: false },
+      ADD_ATTR: ['style', 'aria-label', 'aria-hidden'],
+    });
+    if (plan.rest) {
+      const { text: restBody, diagrams } = extractMermaidFences(plan.rest);
+      let restHtml = DOMPurify.sanitize(marked.parse(restBody, { gfm: true }));
+      restHtml = await renderMermaidDiagrams(restHtml, diagrams, theme, options);
+      restHtml = await highlightCode(restHtml);
+      html += restHtml;
+    }
     return addHeadingIds(html);
   }
-  const { text: body, diagrams } = extractMermaidFences(text);
+  const frontMatter = extractFrontMatter(text);
+  const frontMatterHtml = frontMatter
+    ? DOMPurify.sanitize(
+        frontMatterToHtml(frontMatter, options.frontMatterStyle ?? DEFAULT_FRONTMATTER_STYLE),
+        {
+          USE_PROFILES: { html: true, svg: true, svgFilters: false },
+          ADD_ATTR: ['target', 'rel', 'hidden', 'aria-expanded', 'aria-pressed', 'aria-label'],
+        },
+      )
+    : '';
+  const sourceBody = frontMatter ? frontMatter.body : text;
+  const { text: body, diagrams } = extractMermaidFences(sourceBody);
   const raw = marked.parse(body, { gfm: true });
-  let html = DOMPurify.sanitize(raw);
+  let html = frontMatterHtml + DOMPurify.sanitize(raw);
 
-  const mermaid = diagrams.length ? loadMermaid(theme, options) : null;
+  html = await renderMermaidDiagrams(html, diagrams, theme, options);
+  html = await highlightCode(html);
+  return addHeadingIds(html);
+}
+
+async function renderMermaidDiagrams(html, diagrams, theme, options) {
+  if (!diagrams.length) return html;
+  const mermaid = loadMermaid(theme, options);
   const replacements = {};
   for (let i = 0; i < diagrams.length; i++) {
     const key = '@@MERMAID_' + i + '@@';
@@ -177,12 +205,11 @@ export async function renderMarkdown(text, theme = 'light', options = {}) {
     replacements[key] =
       `<pre class="mermaid-error">Diagram failed to render:\n${escapeHtml(diagrams[i])}</pre>`;
   }
+  let out = html;
   for (const [k, v] of Object.entries(replacements)) {
-    html = html.split(k).join(v);
+    out = out.split(k).join(v);
   }
-
-  html = await highlightCode(html);
-  return addHeadingIds(html);
+  return out;
 }
 
 async function loadMermaid(theme, options) {

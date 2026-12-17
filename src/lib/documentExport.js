@@ -1,7 +1,9 @@
 import htmlToPdfmake from 'html-to-pdfmake';
 import pdfMake from 'pdfmake/build/pdfmake.js';
+import { DEFAULT_FRONTMATTER_STYLE } from './frontmatter';
 import { inlineImages } from './fs-access';
 import { renderMarkdown } from './markdown';
+import { DEFAULT_PLAN_STYLE } from './plan';
 
 // One visual language, rendered as CSS pixels for HTML and scaled points for PDF.
 const TABLE_STYLE = {
@@ -41,12 +43,78 @@ const DOCUMENT_STYLES = `
   code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
   :not(pre) > code { background: #f6f8fa; padding: .12em .3em; border-radius: 3px; }
   blockquote { margin-left: 0; padding-left: 1rem; border-left: 3px solid #d0d7de; color: #57606a; }
-  @media (max-width: 600px) { body { padding: 1rem; } }
+  .mp-fm { margin: 0 0 1.5rem; font-size: 13px; line-height: 1.5; color: #24292f; }
+  .mp-fm--properties, .mp-fm--card, .mp-fm--raw { border: 1px solid #d0d7de; border-radius: 8px; background: #fff; overflow: hidden; }
+  .mp-fm-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; background: #f6f8fa; border-bottom: 1px solid #d0d7de; font-size: 12px; font-weight: 600; color: #57606a; }
+  .mp-fm-bar-left, .mp-fm-bar-right { display: flex; align-items: center; gap: 8px; }
+  .mp-fm-count, .mp-fm-format { font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 999px; border: 1px solid #d0d7de; background: #fff; color: #57606a; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+  .mp-fm-row { display: grid; grid-template-columns: minmax(110px, 160px) 1fr; gap: 12px; align-items: start; padding: 7px 12px; border-bottom: 1px solid #eaeef2; }
+  .mp-fm-row:last-child { border-bottom: none; }
+  .mp-fm-key, .mp-fm-field-key { display: inline-flex; align-items: center; gap: 6px; color: #57606a; font-weight: 500; }
+  .mp-fm-icon { width: 14px; height: 14px; flex-shrink: 0; opacity: 0.75; }
+  .mp-fm-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+  .mp-fm-pill { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 999px; font-size: 12px; border: 1px solid #d0d7de; background: #f6f8fa; color: #24292f; }
+  .mp-fm-dot { width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+  .mp-fm-status--positive { border-color: #1a7f3744; background: #dafbe1; color: #1a7f37; }
+  .mp-fm-status--warning { border-color: #9a670044; background: #fff8c5; color: #9a6700; }
+  .mp-fm-status--danger { border-color: #cf222e44; background: #ffebe9; color: #cf222e; }
+  .mp-fm-mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; }
+  .mp-fm-code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; padding: 1px 6px; border-radius: 4px; border: 1px solid #d0d7de; background: #f6f8fa; }
+  .mp-fm-empty, .mp-fm-muted { color: #57606a; }
+  .mp-fm-subobj { display: flex; flex-direction: column; gap: 3px; }
+  .mp-fm-subrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+  .mp-fm-subkey { color: #57606a; font-weight: 500; }
+  .mp-fm-nested-list { margin: 0; padding-left: 1.1rem; }
+  .mp-fm--card .mp-fm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px 16px; padding: 12px; }
+  .mp-fm-field { display: flex; flex-direction: column; gap: 4px; }
+  .mp-fm--banner { border: 1px solid #d0d7de; border-radius: 8px; background: #f6f8fa; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .mp-fm-banner-top, .mp-fm-banner-bottom { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .mp-fm-banner-bottom { padding-top: 8px; border-top: 1px solid #d0d7de; }
+  .mp-fm-banner-item, .mp-fm-banner-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .mp-fm-sep { color: #afb8c1; }
+  .mp-fm-raw { margin: 0; border-radius: 0; font-size: 12px; }
+  .mp-fm--table .mp-fm-table-wrap { border: 1px solid #d0d7de; border-radius: 8px; overflow-x: auto; }
+  .mp-fm-table { margin: 0; font-size: 13px; }
+  .mp-fm-table th, .mp-fm-table td { border-right: 1px solid #d0d7de; }
+  .mp-fm-table th:last-child, .mp-fm-table td:last-child { border-right: none; }
+  .plan { margin: 0 0 1.5rem; }
+  .plan-overview { color: #57606a; margin-top: -4px; }
+  .plan-progress { margin: 12px 0 16px; }
+  .plan-progress-head { display: flex; justify-content: space-between; font-size: 12px; color: #57606a; margin-bottom: 5px; }
+  .plan-progress-track { height: 6px; border-radius: 999px; background: #eaeef2; overflow: hidden; }
+  .plan-progress-fill { height: 100%; border-radius: 999px; background: #1a7f37; }
+  .plan-todos { list-style: none; padding: 0; margin: 12px 0; display: flex; flex-direction: column; gap: 8px; }
+  .plan-todo { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid #d0d7de; border-radius: 8px; background: #f6f8fa; }
+  .plan-todos--compact { gap: 4px; }
+  .plan-todos--compact .plan-todo { padding: 5px 10px; border-radius: 6px; font-size: 13px; }
+  .plan-check-svg { width: 16px; height: 16px; flex-shrink: 0; }
+  .plan-content { flex: 1; min-width: 0; }
+  .plan-id { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; padding: 1px 6px; border-radius: 4px; background: #fff; border: 1px solid #d0d7de; color: #57606a; }
+  .plan-status { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 8px; border-radius: 999px; border: 1px solid #d0d7de; color: #57606a; white-space: nowrap; }
+  .plan-todo.done .plan-content, .plan-table-row.done .plan-table-content { color: #57606a; text-decoration: line-through; }
+  .plan-todo.done .plan-status, .plan-table-row.done .plan-status { color: #1a7f37; border-color: #1a7f3766; background: #dafbe1; }
+  .plan-todo.doing .plan-status, .plan-table-row.doing .plan-status { color: #0969da; border-color: #0969da66; background: #ddf4ff; }
+  .plan-todo.cancelled .plan-content, .plan-table-row.cancelled .plan-table-content { color: #57606a; text-decoration: line-through; opacity: 0.75; }
+  .plan-todo.cancelled .plan-status, .plan-table-row.cancelled .plan-status { color: #cf222e; border-color: #cf222e66; background: #ffebe9; }
+  .plan-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 12px 0; }
+  .plan-col { border: 1px solid #d0d7de; border-radius: 8px; background: #f6f8fa; padding: 10px; }
+  .plan-col-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; color: #57606a; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #d0d7de; }
+  .plan-col-count { font-size: 11px; padding: 0 6px; border-radius: 999px; border: 1px solid #d0d7de; background: #fff; }
+  .plan-col-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .plan-card { padding: 8px 10px; border-radius: 6px; border: 1px solid #d0d7de; background: #fff; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  .plan-card.done .plan-card-content { color: #57606a; text-decoration: line-through; }
+  .plan-col-empty { margin: 4px 0; font-size: 12px; color: #57606a; }
+  .plan-groups { display: flex; flex-direction: column; gap: 12px; margin: 12px 0; }
+  .plan-group-head { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: #57606a; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+  .plan-table-wrap { border: 1px solid #d0d7de; border-radius: 8px; overflow-x: auto; }
+  .plan-table { margin: 0; font-size: 13px; }
+  @media (max-width: 600px) { body { padding: 1rem; } .mp-fm-row { grid-template-columns: 1fr; gap: 4px; } }
   @media print {
     @page { margin: 16mm; }
     body { padding: 0; }
     .md-body { max-width: none; }
     .export-table { overflow: visible; }
+    .mp-fm { break-inside: avoid; }
     table { min-width: 0; table-layout: fixed; }
     [data-export-compact] { white-space: normal; overflow-wrap: anywhere; }
     thead { display: table-header-group; }
@@ -258,22 +326,56 @@ function escapeHtml(value) {
 export async function buildStandaloneHtml({
   text,
   theme = 'light',
+  frontMatterStyle = DEFAULT_FRONTMATTER_STYLE,
+  planStyle = DEFAULT_PLAN_STYLE,
   folderHandle,
   activePath = '',
   title = '',
   mermaidHtmlLabels,
   maxWidth,
 }) {
-  const rendered = await renderMarkdown(
-    text,
-    theme,
-    mermaidHtmlLabels === undefined ? {} : { htmlLabels: mermaidHtmlLabels },
-  );
+  const renderOptions = { frontMatterStyle, planStyle };
+  if (mermaidHtmlLabels !== undefined) renderOptions.htmlLabels = mermaidHtmlLabels;
+  const rendered = await renderMarkdown(text, theme, renderOptions);
   const inlined = await inlineImages(rendered, folderHandle, activePath);
   const content = document.createElement('div');
   content.innerHTML = inlined;
   const heading = content.querySelector('h1')?.textContent.trim();
   const pageTitle = heading || title || 'Untitled document';
+
+  // Replace Material Symbols ligature spans with inline SVGs for offline HTML exports.
+  const planCheckSvgs = {
+    done: '<svg class="plan-check-svg" viewBox="0 0 16 16" fill="none" stroke="#1a7f37" stroke-width="1.6" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2.5"/><path d="M5 8.2l2 2 4-4.2"/></svg>',
+    doing:
+      '<svg class="plan-check-svg" viewBox="0 0 16 16" fill="none" stroke="#0969da" stroke-width="1.6" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2.5"/><path d="M5 8h6"/></svg>',
+    cancelled:
+      '<svg class="plan-check-svg" viewBox="0 0 16 16" fill="none" stroke="#cf222e" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5"/></svg>',
+    todo: '<svg class="plan-check-svg" viewBox="0 0 16 16" fill="none" stroke="#57606a" stroke-width="1.5" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2.5"/></svg>',
+  };
+  content.querySelectorAll('.plan-check[data-plan-icon]').forEach((iconEl) => {
+    const svgWrap = document.createElement('span');
+    svgWrap.innerHTML = planCheckSvgs[iconEl.dataset.planIcon] || planCheckSvgs.todo;
+    const svg = svgWrap.firstElementChild;
+    if (svg) iconEl.replaceWith(svg);
+  });
+
+  // Convert interactive front matter header toggles into clean static headings for export.
+  content.querySelectorAll('.mp-fm').forEach((section) => {
+    section.removeAttribute('data-collapsed');
+    section.removeAttribute('data-raw');
+    const collapseBtn = section.querySelector('.mp-fm-collapse');
+    if (collapseBtn) {
+      const staticHeading = document.createElement('span');
+      staticHeading.className = 'mp-fm-bar-left';
+      collapseBtn.querySelectorAll('.mp-fm-bar-title, .mp-fm-count').forEach((node) => {
+        staticHeading.append(node.cloneNode(true));
+      });
+      collapseBtn.replaceWith(staticHeading);
+    }
+    section.querySelectorAll('.mp-fm-static-title').forEach((node) => {
+      node.remove();
+    });
+  });
 
   content.querySelectorAll('button, [data-export-ignore]').forEach((node) => {
     node.remove();
@@ -342,6 +444,207 @@ export async function buildStandaloneHtml({
 </html>`;
 }
 
+function flattenFrontMatterValue(el, doc) {
+  const clone = el.cloneNode(true);
+  clone.querySelectorAll('svg, .mp-fm-dot').forEach((node) => {
+    node.remove();
+  });
+  clone.querySelectorAll('.mp-fm-pills').forEach((pills) => {
+    const span = doc.createElement('span');
+    const items = Array.from(pills.children);
+    items.forEach((child, idx) => {
+      if (idx > 0) span.append(doc.createTextNode(', '));
+      if (child.tagName === 'A') {
+        span.append(child.cloneNode(true));
+      } else {
+        const code = doc.createElement('code');
+        code.textContent = child.textContent.trim();
+        span.append(code);
+      }
+    });
+    pills.replaceWith(span);
+  });
+  return clone.innerHTML;
+}
+
+function prepareFrontMatterForPdf(doc) {
+  doc.querySelectorAll('.mp-fm').forEach((section) => {
+    const style = section.dataset.fmStyle || 'properties';
+    const format = section.dataset.fmFormat || 'YAML';
+    section.querySelectorAll('svg, .mp-fm-dot').forEach((node) => {
+      node.remove();
+    });
+
+    if (style === 'table') {
+      section.querySelectorAll('td').forEach((td) => {
+        td.innerHTML = flattenFrontMatterValue(td, doc);
+      });
+      const table = section.querySelector('table');
+      if (table) section.replaceWith(table);
+      return;
+    }
+
+    if (style === 'properties') {
+      const table = doc.createElement('table');
+      const tbody = doc.createElement('tbody');
+      section.querySelectorAll('.mp-fm-row').forEach((row) => {
+        const tr = doc.createElement('tr');
+        const th = doc.createElement('td');
+        th.style.fontWeight = 'bold';
+        th.style.color = '#57606a';
+        th.textContent = row.querySelector('.mp-fm-key-label')?.textContent.trim() || '';
+        const td = doc.createElement('td');
+        const val = row.querySelector('.mp-fm-val');
+        td.innerHTML = val ? flattenFrontMatterValue(val, doc) : '';
+        tr.append(th, td);
+        tbody.append(tr);
+      });
+      table.append(tbody);
+      section.replaceWith(table);
+      return;
+    }
+
+    if (style === 'card') {
+      const wrap = doc.createElement('div');
+      const heading = doc.createElement('p');
+      heading.style.fontWeight = 'bold';
+      heading.style.color = '#57606a';
+      heading.textContent = `Document Metadata (${format})`;
+      wrap.append(heading);
+      const table = doc.createElement('table');
+      const tbody = doc.createElement('tbody');
+      const fields = Array.from(section.querySelectorAll('.mp-fm-field'));
+      for (let i = 0; i < fields.length; i += 2) {
+        const tr = doc.createElement('tr');
+        for (const field of [fields[i], fields[i + 1]]) {
+          const td = doc.createElement('td');
+          if (field) {
+            const k = field.querySelector('.mp-fm-field-key')?.textContent.trim() || '';
+            const val = field.querySelector('.mp-fm-field-val');
+            td.innerHTML = `<strong style="color:#57606a">${escapeHtml(k)}:</strong> ${val ? flattenFrontMatterValue(val, doc) : ''}`;
+          }
+          tr.append(td);
+        }
+        tbody.append(tr);
+      }
+      table.append(tbody);
+      wrap.append(table);
+      section.replaceWith(wrap);
+      return;
+    }
+
+    if (style === 'banner') {
+      const lines = [];
+      const top = section.querySelector('.mp-fm-banner-top');
+      if (top) {
+        lines.push(
+          Array.from(top.querySelectorAll('.mp-fm-banner-item'))
+            .map((item) => item.textContent.trim())
+            .filter(Boolean)
+            .join('  •  '),
+        );
+      }
+      const bottom = section.querySelector('.mp-fm-banner-bottom');
+      if (bottom) {
+        lines.push(
+          Array.from(bottom.querySelectorAll('.mp-fm-banner-group'))
+            .map((group) => {
+              const label = group.querySelector('.mp-fm-muted')?.textContent.trim() || '';
+              const values = Array.from(group.querySelectorAll('.mp-fm-pill'))
+                .map((p) => p.textContent.trim())
+                .join(', ');
+              return values ? `${label} ${values}` : group.textContent.trim();
+            })
+            .filter(Boolean)
+            .join('  |  '),
+        );
+      }
+      const box = doc.createElement('blockquote');
+      box.innerHTML = lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('');
+      section.replaceWith(box);
+      return;
+    }
+
+    // raw style: keep the <pre> cleanly
+    const pre = section.querySelector('pre');
+    if (pre) section.replaceWith(pre);
+  });
+}
+
+function preparePlanForPdf(doc) {
+  doc.querySelectorAll('.plan').forEach((planEl) => {
+    const style = planEl.dataset.planStyle || 'checklist';
+    planEl.querySelectorAll('svg').forEach((node) => {
+      node.remove();
+    });
+    const progress = planEl.querySelector('.plan-progress');
+    if (progress) {
+      const label = progress.querySelector('.plan-progress-label')?.textContent.trim() || '';
+      const pct = progress.querySelector('.plan-progress-pct')?.textContent.trim() || '';
+      const p = doc.createElement('p');
+      p.style.color = '#57606a';
+      p.style.fontSize = '11px';
+      p.textContent = pct ? `${label} (${pct})` : label;
+      progress.replaceWith(p);
+    }
+
+    if (style === 'table') {
+      const wrap = planEl.querySelector('.plan-table-wrap');
+      if (wrap) wrap.replaceWith(...wrap.childNodes);
+      return;
+    }
+
+    if (style === 'board') {
+      const board = planEl.querySelector('.plan-board');
+      if (!board) return;
+      const table = doc.createElement('table');
+      const thead = doc.createElement('thead');
+      const headRow = doc.createElement('tr');
+      const tbody = doc.createElement('tbody');
+      const bodyRow = doc.createElement('tr');
+      board.querySelectorAll('.plan-col').forEach((col) => {
+        const th = doc.createElement('th');
+        th.textContent = `${col.querySelector('.plan-col-title')?.textContent.trim() || ''} (${col.querySelector('.plan-col-count')?.textContent.trim() || '0'})`;
+        headRow.append(th);
+        const td = doc.createElement('td');
+        const cards = Array.from(col.querySelectorAll('.plan-card'));
+        if (cards.length) {
+          const ul = doc.createElement('ul');
+          cards.forEach((card) => {
+            const li = doc.createElement('li');
+            li.textContent = card.querySelector('.plan-card-content')?.textContent.trim() || '';
+            ul.append(li);
+          });
+          td.append(ul);
+        } else {
+          td.textContent = '—';
+        }
+        bodyRow.append(td);
+      });
+      thead.append(headRow);
+      tbody.append(bodyRow);
+      table.append(thead, tbody);
+      board.replaceWith(table);
+      return;
+    }
+
+    // checklist, compact, grouped: convert task items into clean readable list items with status prefix.
+    planEl.querySelectorAll('.plan-todo').forEach((li) => {
+      const status = li.querySelector('.plan-status')?.textContent.trim() || '';
+      const content = li.querySelector('.plan-content')?.textContent.trim() || '';
+      const id = li.querySelector('.plan-id')?.textContent.trim() || '';
+      const marker = li.classList.contains('done')
+        ? '[x]'
+        : li.classList.contains('doing')
+          ? '[-]'
+          : li.classList.contains('cancelled')
+            ? '[~]'
+            : '[ ]';
+      li.innerHTML = `<code>${marker}</code> ${escapeHtml(content)}${id ? ` <code>${escapeHtml(id)}</code>` : ''}${status ? ` <em>(${escapeHtml(status)})</em>` : ''}`;
+    });
+  });
+}
+
 export async function buildPdfDefinition({ html, title, font = 'GoogleSans', widthScale = 1 }) {
   const contentWidth = PDF_CONTENT_WIDTH * widthScale;
   const { fontVfs, fontFamily } = await import('./exportFonts');
@@ -373,6 +676,8 @@ export async function buildPdfDefinition({ html, title, font = 'GoogleSans', wid
   parsed.querySelectorAll('.export-table').forEach((region) => {
     region.replaceWith(...region.childNodes);
   });
+  prepareFrontMatterForPdf(parsed);
+  preparePlanForPdf(parsed);
   parsed.querySelectorAll('table').forEach((table) => {
     let headerRows = table.tHead?.rows.length || 0;
     if (!headerRows) {

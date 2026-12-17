@@ -467,4 +467,55 @@ describe('downloadPdf', () => {
       documentExport.downloadPdf({ html: '<p>Body</p>', title: 'Guide' }),
     ).rejects.toThrow('PDF failed');
   });
+
+  it('exports front matter in HTML and PDF using the configured frontMatterStyle', async () => {
+    const src = '---\nstatus: Draft\njira: NYS-4430\ntags: [analytics, design]\n---\n\n# Design';
+
+    for (const style of ['properties', 'table', 'card', 'banner', 'raw']) {
+      const html = await buildStandaloneHtml({ text: src, frontMatterStyle: style });
+      expect(html).toContain(`data-fm-style="${style}"`);
+      expect(html).not.toContain('<button');
+      expect(html).not.toContain('data-collapsed="true"');
+
+      const pdfDef = await documentExport.buildPdfDefinition({ html, title: 'Design' });
+      const serialized = JSON.stringify(pdfDef);
+      expect(serialized).toContain('Draft');
+      expect(serialized).toContain('NYS-4430');
+      expect(serialized).not.toContain('<svg');
+    }
+
+    const hiddenHtml = await buildStandaloneHtml({ text: src, frontMatterStyle: 'hidden' });
+    const hiddenDoc = new DOMParser().parseFromString(hiddenHtml, 'text/html');
+    expect(hiddenDoc.querySelector('.mp-fm')).toBeNull();
+    expect(hiddenDoc.querySelector('h1')?.textContent).toBe('Design');
+  });
+
+  it('exports Cursor plan tasks in HTML and PDF using the configured planStyle', async () => {
+    const planSrc = [
+      '---',
+      'name: Rollout Plan',
+      'overview: Ship cleanly',
+      'todos:',
+      '  - id: step-1',
+      '    content: Verify contract',
+      '    status: completed',
+      '  - id: step-2',
+      '    content: Run smoke tests',
+      '    status: pending',
+      'isProject: false',
+      '---',
+    ].join('\n');
+
+    for (const style of ['checklist', 'board', 'table', 'compact', 'grouped']) {
+      const html = await buildStandaloneHtml({ text: planSrc, planStyle: style });
+      expect(html).toContain(`data-plan-style="${style}"`);
+      expect(html).not.toContain('check_box_outline_blank');
+
+      const pdfDef = await documentExport.buildPdfDefinition({ html, title: 'Rollout Plan' });
+      const serialized = JSON.stringify(pdfDef);
+      expect(serialized).toContain('Verify contract');
+      expect(serialized).toContain('Run smoke tests');
+      expect(serialized).not.toContain('<svg');
+    }
+  });
 });

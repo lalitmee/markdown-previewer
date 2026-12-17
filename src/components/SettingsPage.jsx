@@ -1,15 +1,40 @@
 /** biome-ignore-all lint/a11y/useSemanticElements: The controls use labeled ARIA groups for related toolbar-style buttons. */
-import { useState } from 'react';
+/** biome-ignore-all lint/a11y/noStaticElementInteractions: The preview wrapper delegates clicks from native toggle buttons. */
+/** biome-ignore-all lint/a11y/useKeyWithClickEvents: Delegated clicks come from native button controls that already support keyboard activation. */
+/** biome-ignore-all lint/security/noDangerouslySetInnerHtml: Front matter preview HTML is generated from a static sample and sanitized with DOMPurify. */
+import DOMPurify from 'dompurify';
+import { useMemo, useState } from 'react';
 import { ACCENT_PRESETS } from '../lib/accent';
 import { validateDraft } from '../lib/excludes';
+import {
+  DEFAULT_FRONTMATTER_STYLE,
+  extractFrontMatter,
+  FRONTMATTER_PREVIEW_SAMPLE,
+  FRONTMATTER_STYLES,
+  frontMatterToHtml,
+} from '../lib/frontmatter';
+import {
+  DEFAULT_PLAN_STYLE,
+  PLAN_PREVIEW_SAMPLE,
+  PLAN_STYLES,
+  parsePlan,
+  planToHtml,
+} from '../lib/plan';
+
+const PREVIEW_SAMPLE_PARSED = extractFrontMatter(FRONTMATTER_PREVIEW_SAMPLE);
+const PLAN_SAMPLE_PARSED = parsePlan(PLAN_PREVIEW_SAMPLE);
 
 export default function SettingsPage({
   rules,
   theme,
   accent,
+  frontMatterStyle = DEFAULT_FRONTMATTER_STYLE,
+  planStyle = DEFAULT_PLAN_STYLE,
   historyLimit = 20,
   onThemeSelect,
   onAccentSelect,
+  onFrontMatterStyleSelect,
+  onPlanStyleSelect,
   onHistoryLimitSelect,
   onAdd,
   onRemove,
@@ -18,6 +43,72 @@ export default function SettingsPage({
   const [draft, setDraft] = useState('');
   const [type, setType] = useState('name'); // name | regex
   const [error, setError] = useState('');
+
+  const frontMatterPreviewHtml = useMemo(() => {
+    if (frontMatterStyle === 'hidden') return '';
+    const rawHtml = frontMatterToHtml(PREVIEW_SAMPLE_PARSED, frontMatterStyle);
+    const sanitized = DOMPurify.sanitize(rawHtml, {
+      USE_PROFILES: { html: true, svg: true, svgFilters: false },
+      ADD_ATTR: ['target', 'rel', 'hidden', 'aria-expanded', 'aria-pressed', 'aria-label'],
+    });
+    // Show raw style expanded in Settings preview so users can see the formatting immediately.
+    if (frontMatterStyle === 'raw') {
+      return sanitized
+        .replace(' data-collapsed="true"', '')
+        .replace(' aria-expanded="false"', ' aria-expanded="true"');
+    }
+    return sanitized;
+  }, [frontMatterStyle]);
+
+  const planPreviewHtml = useMemo(() => {
+    const rawHtml = planToHtml(PLAN_SAMPLE_PARSED, planStyle);
+    return DOMPurify.sanitize(rawHtml, {
+      USE_PROFILES: { html: true, svg: true, svgFilters: false },
+      ADD_ATTR: ['style', 'aria-label', 'aria-hidden'],
+    });
+  }, [planStyle]);
+
+  function onPreviewClick(e) {
+    const rawBtn = e.target.closest('[data-fm-toggle="raw"]');
+    if (rawBtn) {
+      const section = rawBtn.closest('.mp-fm');
+      if (!section) return;
+      const nextRaw = section.dataset.raw !== 'true';
+      if (nextRaw) {
+        section.dataset.raw = 'true';
+        delete section.dataset.collapsed;
+        const collapseBtn = section.querySelector('[data-fm-toggle="collapse"]');
+        if (collapseBtn) collapseBtn.setAttribute('aria-expanded', 'true');
+      } else {
+        delete section.dataset.raw;
+      }
+      rawBtn.setAttribute('aria-pressed', String(nextRaw));
+      const format = section.dataset.fmFormat || 'YAML';
+      const isCard = section.dataset.fmStyle === 'card';
+      const labelEl = rawBtn.querySelector('.mp-fm-raw-label') || rawBtn;
+      labelEl.textContent = nextRaw
+        ? isCard
+          ? 'Card view'
+          : 'Formatted'
+        : isCard
+          ? 'View raw'
+          : `Raw ${format}`;
+      const formattedEl = section.querySelector('.mp-fm-formatted');
+      const rawEl = section.querySelector('.mp-fm-raw');
+      if (formattedEl) formattedEl.hidden = nextRaw;
+      if (rawEl) rawEl.hidden = !nextRaw;
+      return;
+    }
+    const fmBar = e.target.closest('.mp-fm-bar');
+    if (!fmBar) return;
+    const section = fmBar.closest('.mp-fm');
+    if (!section) return;
+    const nextCollapsed = section.dataset.collapsed !== 'true';
+    if (nextCollapsed) section.dataset.collapsed = 'true';
+    else delete section.dataset.collapsed;
+    const collapseBtn = section.querySelector('[data-fm-toggle="collapse"]');
+    if (collapseBtn) collapseBtn.setAttribute('aria-expanded', String(!nextCollapsed));
+  }
 
   function submit(e) {
     e.preventDefault();
@@ -203,6 +294,69 @@ export default function SettingsPage({
                 />
               </span>
             </div>
+          </div>
+        </section>
+
+        <section className="settings-section">
+          <h2>Preview</h2>
+          <div className="settings-row settings-row--stack">
+            <span className="settings-row-label">Front matter</span>
+            <div className="frontmatter-toggle" role="group" aria-label="Front matter style">
+              {FRONTMATTER_STYLES.map((option) => (
+                <button
+                  key={option.key}
+                  type="button"
+                  className={frontMatterStyle === option.key ? 'active' : ''}
+                  onClick={() => onFrontMatterStyleSelect?.(option.key)}
+                  title={option.title}
+                  aria-label={`Front matter style: ${option.label}`}
+                  aria-pressed={frontMatterStyle === option.key}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <section
+              className="frontmatter-preview"
+              aria-label="Front matter preview"
+              onClick={onPreviewClick}
+            >
+              {frontMatterStyle === 'hidden' ? (
+                <p className="frontmatter-preview-empty">
+                  Front matter is hidden in preview and exports.
+                </p>
+              ) : (
+                <div
+                  className="md-body frontmatter-preview-body"
+                  dangerouslySetInnerHTML={{ __html: frontMatterPreviewHtml }}
+                />
+              )}
+            </section>
+          </div>
+
+          <div className="settings-row settings-row--stack">
+            <span className="settings-row-label">Plan tasks</span>
+            <div className="frontmatter-toggle" role="group" aria-label="Plan tasks style">
+              {PLAN_STYLES.map((option) => (
+                <button
+                  key={option.key}
+                  type="button"
+                  className={planStyle === option.key ? 'active' : ''}
+                  onClick={() => onPlanStyleSelect?.(option.key)}
+                  title={option.title}
+                  aria-label={`Plan tasks style: ${option.label}`}
+                  aria-pressed={planStyle === option.key}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <section className="frontmatter-preview plan-preview" aria-label="Plan tasks preview">
+              <div
+                className="md-body frontmatter-preview-body plan-preview-body"
+                dangerouslySetInnerHTML={{ __html: planPreviewHtml }}
+              />
+            </section>
           </div>
         </section>
       </div>

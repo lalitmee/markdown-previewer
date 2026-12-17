@@ -2,6 +2,7 @@
 /** biome-ignore-all lint/security/noDangerouslySetInnerHtml: The file names and search snippets are escaped before the highlighter inserts mark tags. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createExcerptCache } from '../lib/excerpt';
+import { buildBreadcrumbs, buildFolderOptions, matchesFolder } from '../lib/folderFilter';
 import { escapeHtml, findSnippet, highlightSnippet } from '../lib/search';
 import CustomSelect from './CustomSelect';
 
@@ -42,6 +43,8 @@ function duplicateFolderPaths(files) {
 export default function Library({
   files,
   folderName,
+  selectedFolder = '',
+  onSelectFolder,
   cache,
   query,
   scope,
@@ -56,10 +59,19 @@ export default function Library({
   // Folder loads replace the source Map; release excerpts from the old folder.
   const excerptCache = useMemo(() => ({ source: cache, get: createExcerptCache() }), [cache]);
   const layoutRef = useRef(null);
+  const folderMenuRef = useRef(null);
+  const [internalFolder, setInternalFolder] = useState(selectedFolder);
+  const activeFolder = onSelectFolder ? selectedFolder : internalFolder;
+  const selectFolder = (next) => {
+    if (onSelectFolder) onSelectFolder(next);
+    else setInternalFolder(next);
+  };
   useEffect(() => {
     function closeOutside(event) {
       if (layoutRef.current && !layoutRef.current.contains(event.target))
         layoutRef.current.open = false;
+      if (folderMenuRef.current && !folderMenuRef.current.contains(event.target))
+        folderMenuRef.current.open = false;
     }
     document.addEventListener('pointerdown', closeOutside);
     // Close on actual focus entering another control, not on transient blur
@@ -94,11 +106,24 @@ export default function Library({
     }
   }
   const folderPaths = duplicateFolderPaths(files);
+  const folderOptions = useMemo(() => buildFolderOptions(files), [files]);
+  const showFolderFilter = folderOptions.length > 2;
+  const activeFolderOption =
+    folderOptions.find((option) => option.path === activeFolder) || folderOptions[0];
+  const breadcrumbs = useMemo(
+    () => buildBreadcrumbs(folderName, activeFolder),
+    [folderName, activeFolder],
+  );
+  const folderFiles = activeFolder
+    ? files.filter((f) => matchesFolder(f.path, activeFolder))
+    : files;
   const q = (query || '').trim().toLowerCase();
   const byName = scope !== 'content';
   const filtered = q
-    ? files.filter((f) => (byName ? f.name : cache.get(f.path) || '').toLowerCase().includes(q))
-    : files;
+    ? folderFiles.filter((f) =>
+        (byName ? f.name : cache.get(f.path) || '').toLowerCase().includes(q),
+      )
+    : folderFiles;
   const shown = [...filtered].sort((a, b) => {
     if (!sortOrder) return 0;
     const name = a.name.localeCompare(b.name) || a.path.localeCompare(b.path);
@@ -171,22 +196,118 @@ export default function Library({
     <main className={`library density-${layout.density}`}>
       <div className="library-toolbar">
         <div className="library-metadata">
-          <p className="result-count">
-            {folderName && (
-              <span className="crumb">
+          <div className="result-count">
+            {(folderName || activeFolder) && (
+              <nav className="crumb crumb-nav" aria-label="Folder breadcrumb">
                 <span className="material-symbols-outlined crumb-ico" aria-hidden="true">
-                  folder
+                  {activeFolder ? 'folder_open' : 'folder'}
                 </span>
-                {folderName}
-              </span>
+                {breadcrumbs.map((crumb, index) => {
+                  const isCurrent = index === breadcrumbs.length - 1;
+                  return (
+                    <span className="crumb-segment" key={crumb.path || '__root__'}>
+                      {index > 0 && (
+                        <span className="crumb-sep" aria-hidden="true">
+                          /
+                        </span>
+                      )}
+                      {isCurrent ? (
+                        <span className="crumb-current" aria-current="location">
+                          {crumb.label}
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="crumb-btn"
+                          onClick={() => selectFolder(crumb.path)}
+                          title={`Show ${crumb.label}`}
+                        >
+                          {crumb.label}
+                        </button>
+                      )}
+                    </span>
+                  );
+                })}
+                {activeFolder && (
+                  <button
+                    type="button"
+                    className="crumb-clear"
+                    onClick={() => selectFolder('')}
+                    aria-label="Clear folder filter"
+                    title="Show all folders"
+                  >
+                    <span className="material-symbols-outlined" aria-hidden="true">
+                      close
+                    </span>
+                  </button>
+                )}
+              </nav>
             )}
-            {folderName && ' · '}
-            {`${files.length} files`}
-            {q ? ` · ${shown.length} matches` : ''}
-          </p>
+            {(folderName || activeFolder) && <span aria-hidden="true"> · </span>}
+            <span>
+              {activeFolder
+                ? `${folderFiles.length} of ${files.length} files`
+                : `${files.length} files`}
+              {q ? ` · ${shown.length} matches` : ''}
+            </span>
+          </div>
           <div className="library-status-slot" ref={onStatusMount} />
         </div>
         <div className="library-controls">
+          {showFolderFilter && (
+            <details
+              ref={folderMenuRef}
+              className={`folder-filter${activeFolder ? ' active' : ''}`}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                  event.currentTarget.open = false;
+                  event.currentTarget.querySelector('summary').focus();
+                }
+              }}
+            >
+              <summary className="library-control" aria-label="Filter by folder">
+                <span className="material-symbols-outlined" aria-hidden="true">
+                  {activeFolder ? 'folder_open' : 'folder'}
+                </span>
+                <span className="folder-filter-label">
+                  {activeFolderOption?.shortLabel || 'All folders'}
+                </span>
+                <span className="material-symbols-outlined" aria-hidden="true">
+                  expand_more
+                </span>
+              </summary>
+              <div className="folder-panel" role="listbox" aria-label="Folders">
+                {folderOptions.map((option) => {
+                  const selected = option.path === activeFolder;
+                  return (
+                    <button
+                      type="button"
+                      key={option.path || '__all__'}
+                      role="option"
+                      aria-selected={selected}
+                      className={`folder-option${selected ? ' selected' : ''}`}
+                      style={{ '--depth': option.depth }}
+                      onClick={() => {
+                        selectFolder(option.path);
+                        if (folderMenuRef.current) folderMenuRef.current.open = false;
+                      }}
+                    >
+                      <span className="folder-option-main">
+                        <span
+                          className="material-symbols-outlined folder-option-ico"
+                          aria-hidden="true"
+                        >
+                          {option.path === '' ? 'folder_copy' : selected ? 'folder_open' : 'folder'}
+                        </span>
+                        <span className="folder-option-name">{option.label}</span>
+                      </span>
+                      <span className="folder-option-count">{option.count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </details>
+          )}
           <CustomSelect
             label="Sort files"
             icon="sort"
@@ -311,7 +432,20 @@ export default function Library({
           return body(f, name, snip);
         })}
       </div>
-      {!shown.length && <p className="empty-state">No markdown files found.</p>}
+      {!shown.length && (
+        <div className="empty-state">
+          <p>No markdown files found.</p>
+          {activeFolder && (
+            <button
+              type="button"
+              className="btn secondary empty-state-action"
+              onClick={() => selectFolder('')}
+            >
+              Show all folders
+            </button>
+          )}
+        </div>
+      )}
     </main>
   );
 }

@@ -157,4 +157,151 @@ describe('SettingsPage', () => {
     await act(async () => root.unmount());
     delete globalThis.IS_REACT_ACT_ENVIRONMENT;
   });
+
+  it('renders front matter style options and calls onFrontMatterStyleSelect', async () => {
+    const onFrontMatterStyleSelect = vi.fn();
+    const host = document.createElement('div');
+    const root = createRoot(host);
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+    await act(async () => {
+      root.render(
+        createElement(SettingsPage, {
+          rules: [],
+          theme: 'light',
+          accent: null,
+          frontMatterStyle: 'properties',
+          onThemeSelect: () => {},
+          onAccentSelect: () => {},
+          onFrontMatterStyleSelect,
+          onAdd: () => {},
+          onRemove: () => {},
+          onReset: () => {},
+        }),
+      );
+    });
+
+    const group = host.querySelector('[aria-label="Front matter style"]');
+    expect(group).not.toBeNull();
+    expect(
+      group
+        .querySelector('[aria-label="Front matter style: Properties"]')
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
+
+    await act(async () => {
+      group.querySelector('[aria-label="Front matter style: Card"]').click();
+    });
+    expect(onFrontMatterStyleSelect).toHaveBeenCalledWith('card');
+
+    expect(
+      host.querySelector('[aria-label="Front matter preview"] .mp-fm--properties'),
+    ).not.toBeNull();
+
+    await act(async () => {
+      root.render(
+        createElement(SettingsPage, {
+          rules: [],
+          theme: 'light',
+          accent: null,
+          frontMatterStyle: 'banner',
+          onThemeSelect: () => {},
+          onAccentSelect: () => {},
+          onFrontMatterStyleSelect,
+          onAdd: () => {},
+          onRemove: () => {},
+          onReset: () => {},
+        }),
+      );
+    });
+    expect(host.querySelector('[aria-label="Front matter preview"] .mp-fm--banner')).not.toBeNull();
+
+    await act(async () => {
+      root.render(
+        createElement(SettingsPage, {
+          rules: [],
+          theme: 'light',
+          accent: null,
+          frontMatterStyle: 'hidden',
+          onThemeSelect: () => {},
+          onAccentSelect: () => {},
+          onFrontMatterStyleSelect,
+          onAdd: () => {},
+          onRemove: () => {},
+          onReset: () => {},
+        }),
+      );
+    });
+    expect(host.querySelector('[aria-label="Front matter preview"] .mp-fm')).toBeNull();
+    expect(host.querySelector('.frontmatter-preview-empty')?.textContent).toContain('hidden');
+
+    await act(async () => root.unmount());
+    delete globalThis.IS_REACT_ACT_ENVIRONMENT;
+  });
+
+  it('places Front matter and Plan tasks in a dedicated Preview section with live plan preview', async () => {
+    const onPlanStyleSelect = vi.fn();
+    const host = document.createElement('div');
+    const root = createRoot(host);
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+    await act(async () => {
+      root.render(
+        createElement(SettingsPage, {
+          rules: [],
+          theme: 'light',
+          accent: null,
+          frontMatterStyle: 'properties',
+          planStyle: 'checklist',
+          onThemeSelect: () => {},
+          onAccentSelect: () => {},
+          onFrontMatterStyleSelect: () => {},
+          onPlanStyleSelect,
+          onAdd: () => {},
+          onRemove: () => {},
+          onReset: () => {},
+        }),
+      );
+    });
+
+    const sections = Array.from(host.querySelectorAll('.settings-section'));
+    const appearanceSection = sections.find(
+      (s) => s.querySelector('h2')?.textContent === 'Appearance',
+    );
+    const previewSection = sections.find((s) => s.querySelector('h2')?.textContent === 'Preview');
+    expect(appearanceSection?.querySelector('[aria-label="Front matter style"]')).toBeNull();
+    expect(previewSection?.querySelector('[aria-label="Front matter style"]')).not.toBeNull();
+    expect(previewSection?.querySelector('[aria-label="Plan tasks style"]')).not.toBeNull();
+    expect(
+      previewSection?.querySelector('[aria-label="Plan tasks preview"] .plan--checklist'),
+    ).not.toBeNull();
+
+    await act(async () => {
+      previewSection.querySelector('[aria-label="Plan tasks style: Board"]').click();
+    });
+    expect(onPlanStyleSelect).toHaveBeenCalledWith('board');
+
+    await act(async () => {
+      root.render(
+        createElement(SettingsPage, {
+          rules: [],
+          theme: 'light',
+          accent: null,
+          frontMatterStyle: 'properties',
+          planStyle: 'board',
+          onThemeSelect: () => {},
+          onAccentSelect: () => {},
+          onFrontMatterStyleSelect: () => {},
+          onPlanStyleSelect,
+          onAdd: () => {},
+          onRemove: () => {},
+          onReset: () => {},
+        }),
+      );
+    });
+    expect(host.querySelector('[aria-label="Plan tasks preview"] .plan--board')).not.toBeNull();
+
+    await act(async () => root.unmount());
+    delete globalThis.IS_REACT_ACT_ENVIRONMENT;
+  });
 });
