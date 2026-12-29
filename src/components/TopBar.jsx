@@ -135,6 +135,20 @@ export default function TopBar({
       )}
 
       <div className="topbar-right">
+        {doc?.canRefresh && (
+          <button
+            type="button"
+            className={`btn secondary icon-btn${doc.isRefreshing ? ' spinning' : ''}`}
+            onClick={doc.onRefresh}
+            disabled={doc.isRefreshing}
+            title="Refresh file (Alt+R)"
+            aria-label="Refresh file"
+          >
+            <span className="material-symbols-outlined" aria-hidden="true">
+              refresh
+            </span>
+          </button>
+        )}
         {doc && (
           <details
             ref={exportMenuRef}

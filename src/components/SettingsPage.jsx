@@ -45,6 +45,7 @@ export default function SettingsPage({
   viewMode = 'grid',
   sortOrder = 'name-asc',
   libraryLayout = { columns: 'auto', density: 'comfortable', excerpts: true },
+  autoRefreshOnFocus = true,
   historyLimit = 20,
   initialSection = 'appearance',
   onThemeSelect,
@@ -55,6 +56,7 @@ export default function SettingsPage({
   onViewModeSelect,
   onSortOrderSelect,
   onLibraryLayoutChange,
+  onAutoRefreshOnFocusChange,
   onHistoryLimitSelect,
   onAdd,
   onRemove,
@@ -473,6 +475,23 @@ export default function SettingsPage({
                         aria-label="Document excerpts"
                         checked={libraryLayout.excerpts}
                         onChange={(e) => onLibraryLayoutChange?.('excerpts', e.target.checked)}
+                      />
+                      <span className="excerpt-switch-thumb" aria-hidden="true" />
+                    </label>
+                  </div>
+                  <div className="settings-row">
+                    <span className="excerpt-switch-text">
+                      <span className="settings-row-label">Auto-refresh on focus</span>
+                      <span className="excerpt-switch-sub">
+                        Reload changed files and folders when returning to this tab
+                      </span>
+                    </span>
+                    <label className={`excerpt-switch${autoRefreshOnFocus ? ' checked' : ''}`}>
+                      <input
+                        type="checkbox"
+                        aria-label="Auto-refresh on focus"
+                        checked={autoRefreshOnFocus}
+                        onChange={(e) => onAutoRefreshOnFocusChange?.(e.target.checked)}
                       />
                       <span className="excerpt-switch-thumb" aria-hidden="true" />
                     </label>

@@ -357,4 +357,38 @@ describe('SettingsPage', () => {
     await act(async () => root.unmount());
     delete globalThis.IS_REACT_ACT_ENVIRONMENT;
   });
+
+  it('renders auto-refresh on focus toggle and calls onAutoRefreshOnFocusChange', async () => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+    const host = document.createElement('div');
+    const root = createRoot(host);
+    const onAutoRefreshOnFocusChange = vi.fn();
+
+    await act(async () => {
+      root.render(
+        createElement(SettingsPage, {
+          rules: [],
+          theme: 'system',
+          accent: null,
+          initialSection: 'library',
+          autoRefreshOnFocus: true,
+          onAutoRefreshOnFocusChange,
+          onThemeSelect: () => {},
+          onAccentSelect: () => {},
+          onAdd: () => {},
+          onRemove: () => {},
+          onReset: () => {},
+        }),
+      );
+    });
+
+    const toggle = host.querySelector('input[aria-label="Auto-refresh on focus"]');
+    expect(toggle).not.toBeNull();
+    expect(toggle.checked).toBe(true);
+    await act(async () => toggle.click());
+    expect(onAutoRefreshOnFocusChange).toHaveBeenCalledWith(false);
+
+    await act(async () => root.unmount());
+    delete globalThis.IS_REACT_ACT_ENVIRONMENT;
+  });
 });

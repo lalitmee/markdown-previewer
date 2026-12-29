@@ -1,7 +1,7 @@
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import TopBar from '../TopBar';
 
 function renderTopBar(library = {}, doc = null) {
@@ -144,5 +144,31 @@ describe('TopBar exports', () => {
     await act(async () => root.unmount());
     host.remove();
     outside.remove();
+  });
+
+  it('renders refresh button when doc.canRefresh is true and hides it when false', async () => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    const onRefresh = vi.fn();
+
+    await act(async () =>
+      root.render(createElement(TopBar, { doc: { title: 'notes.md', canRefresh: false } })),
+    );
+    expect(host.querySelector('[aria-label="Refresh file"]')).toBeNull();
+
+    await act(async () =>
+      root.render(
+        createElement(TopBar, { doc: { title: 'notes.md', canRefresh: true, onRefresh } }),
+      ),
+    );
+    const btn = host.querySelector('[aria-label="Refresh file"]');
+    expect(btn).not.toBeNull();
+    await act(async () => btn.click());
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+
+    await act(async () => root.unmount());
+    host.remove();
   });
 });

@@ -1,7 +1,7 @@
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import Library from '../Library';
 
 function file(name, path) {
@@ -335,6 +335,36 @@ describe('Library folder filter and breadcrumb presentation', () => {
     // Clear folder filter
     await act(async () => host.querySelector('[aria-label="Clear folder filter"]').click());
     expect(host.querySelectorAll('.card')).toHaveLength(4);
+
+    await act(async () => root.unmount());
+    delete globalThis.IS_REACT_ACT_ENVIRONMENT;
+  });
+
+  it('renders a refresh button in library controls and invokes onRefresh', async () => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+    const host = document.createElement('div');
+    const root = createRoot(host);
+    const onRefresh = vi.fn();
+
+    await act(async () => {
+      root.render(
+        createElement(Library, {
+          files: [{ name: 'a.md', path: 'a.md', lastModified: 1000, size: 10 }],
+          folderName: 'notes',
+          cache: new Map([['a.md', '# A']]),
+          query: '',
+          scope: 'name',
+          viewMode: 'grid',
+          onOpen: () => {},
+          onRefresh,
+        }),
+      );
+    });
+
+    const btn = host.querySelector('.library-controls [aria-label="Refresh folder"]');
+    expect(btn).not.toBeNull();
+    await act(async () => btn.click());
+    expect(onRefresh).toHaveBeenCalledTimes(1);
 
     await act(async () => root.unmount());
     delete globalThis.IS_REACT_ACT_ENVIRONMENT;

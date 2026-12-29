@@ -58,6 +58,8 @@ export default function Library({
   sortOrder,
   onSortOrder,
   onViewMode,
+  onRefresh,
+  isRefreshing = false,
   activity,
   onStatusMount,
 }) {
@@ -301,6 +303,20 @@ export default function Library({
           <div className="library-status-slot" ref={onStatusMount} />
         </div>
         <div className="library-controls">
+          {onRefresh && (
+            <button
+              type="button"
+              className={`library-control library-refresh-btn${isRefreshing ? ' spinning' : ''}`}
+              onClick={onRefresh}
+              disabled={isRefreshing}
+              title="Refresh folder (Alt+R)"
+              aria-label="Refresh folder"
+            >
+              <span className="material-symbols-outlined" aria-hidden="true">
+                refresh
+              </span>
+            </button>
+          )}
           {showFolderFilter && (
             <details
               ref={folderMenuRef}

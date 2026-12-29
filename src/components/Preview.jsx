@@ -37,6 +37,7 @@ export default function Preview({
   onDocumentLink,
   targetHeading,
   initialScroll,
+  refreshToken = 0,
 }) {
   const [html, setHtml] = useState(null);
   const scrollRestoredRef = useRef(false);
@@ -94,6 +95,7 @@ export default function Preview({
     onNotice,
     onProcessingChange,
     previewId,
+    refreshToken,
   ]);
 
   useLayoutEffect(() => {

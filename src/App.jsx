@@ -25,6 +25,12 @@ import {
 } from './lib/fs-access';
 import { createHistory } from './lib/history';
 import { DEFAULT_PLAN_STYLE, normalizePlanStyle } from './lib/plan';
+import {
+  canRefreshEntry,
+  canRefreshFolder,
+  diffFolderFiles,
+  isEditableTarget,
+} from './lib/refresh';
 import { getPasteTitle, isMarkdownName } from './lib/search';
 
 const history = createHistory();
@@ -40,6 +46,8 @@ const FRONTMATTER_STYLE_KEY = 'mdpv-frontmatter-style';
 const PLAN_STYLE_KEY = 'mdpv-plan-style';
 const FOLDER_FILTER_MODE_KEY = 'mdpv-folder-filter-mode';
 const LIBRARY_LAYOUT_KEY = 'mdpv-library-layout';
+const AUTO_REFRESH_KEY = 'mdpv-auto-refresh-on-focus';
+const FOCUS_REFRESH_COOLDOWN_MS = 1500;
 const DEFAULT_LIBRARY_LAYOUT = { columns: 'auto', density: 'comfortable', excerpts: true };
 
 function loadLibraryLayout() {
@@ -200,6 +208,18 @@ export default function App() {
     }
   }
   const [libraryLayout, setLibraryLayout] = useState(loadLibraryLayout);
+  const [autoRefreshOnFocus, setAutoRefreshOnFocus] = useState(
+    () => loadStored(AUTO_REFRESH_KEY, 'true') !== 'false',
+  );
+  function pickAutoRefreshOnFocus(enabled) {
+    const next = Boolean(enabled);
+    setAutoRefreshOnFocus(next);
+    try {
+      localStorage.setItem(AUTO_REFRESH_KEY, String(next));
+    } catch (_) {
+      /* optional persistence */
+    }
+  }
   function updateLibraryLayout(key, value) {
     setLibraryLayout((prev) => {
       const next = { ...prev, [key]: value };
@@ -236,6 +256,7 @@ export default function App() {
     pickViewMode('grid');
     pickSortOrder('name-asc');
     resetLibraryLayout();
+    pickAutoRefreshOnFocus(true);
     pickHistoryLimit(20);
     applyExcludes(DEFAULT_EXCLUDES);
     setNotice('Settings reset to defaults');
@@ -275,6 +296,10 @@ export default function App() {
   const historyLimitRef = useRef(historyLimit);
   const [active, setActive] = useState(null); // { name, path, handle }
   const [activeRevision, setActiveRevision] = useState(0);
+  const [refreshToken, setRefreshToken] = useState(0);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const refreshingRef = useRef(false);
+  const lastFocusRefreshRef = useRef(0);
   const [tableState, setTableState] = useState({});
   const [text, setText] = useState('');
   const [pastedDraft, setPastedDraft] = useState('');
@@ -622,6 +647,7 @@ export default function App() {
       setActive({ name: handle.name, path: handle.name, handle });
       setActiveRevision((revision) => revision + 1);
       setTableState({});
+      savedTextRef.current = t;
       setText(t);
       setView('preview');
     } catch (_) {
@@ -666,6 +692,7 @@ export default function App() {
       });
       setActiveRevision((revision) => revision + 1);
       setTableState({});
+      savedTextRef.current = markdown;
       setText(markdown);
       setMode('preview');
       setView('preview');
@@ -808,6 +835,7 @@ export default function App() {
         setActive({ name: h.name, path: h.name, handle: h.handle });
         setActiveRevision((revision) => revision + 1);
         setTableState({});
+        savedTextRef.current = markdown;
         setText(markdown);
         persistHistory(h.handle, h.location);
         transitionView('preview');
@@ -865,6 +893,209 @@ export default function App() {
 
   const canSave = () =>
     active && active.handle && typeof active.handle.createWritable === 'function';
+
+  async function ensureReadPermission(handle, { prompt }) {
+    if (!handle || typeof handle.queryPermission !== 'function') return true;
+    const status = await handle.queryPermission({ mode: 'read' });
+    if (status === 'granted') return true;
+    if (!prompt) return false;
+    return requestPermission(handle, false);
+  }
+
+  async function refreshFolder({ source = 'manual' } = {}) {
+    if (!canRefreshFolder(folder) || refreshingRef.current) return;
+    if (source === 'focus' && foregroundOperationRef.current !== null) return;
+    refreshingRef.current = true;
+    if (source === 'manual') setIsRefreshing(true);
+    try {
+      const granted = await ensureReadPermission(folder.handle, { prompt: source === 'manual' });
+      if (!granted) {
+        if (source === 'manual') setNotice('Permission denied. Re-pick the folder.');
+        return;
+      }
+      const nextFiles = await listMdFiles(folder.handle, excludes);
+      const diff = diffFolderFiles(files, nextFiles, cacheRef.current, {
+        forceAll: source === 'manual',
+      });
+
+      if (diff.hasChanges || diff.changedFiles.length > 0) {
+        const nextCache = new Map(cacheRef.current);
+        const nextPaths = new Set(nextFiles.map((file) => file.path));
+        for (const cachedPath of nextCache.keys()) {
+          if (!nextPaths.has(cachedPath)) nextCache.delete(cachedPath);
+        }
+        for (const file of diff.changedFiles) {
+          try {
+            const markdown = await readFileText(file.handle);
+            nextCache.set(file.path, markdown);
+          } catch (_) {
+            /* skip unreadable */
+          }
+        }
+        cacheRef.current = nextCache;
+        setFiles(nextFiles);
+        setIndexed(nextFiles.length);
+        if (
+          selectedFolder &&
+          !nextFiles.some(
+            (file) =>
+              file.path.startsWith(`${selectedFolder}/`) ||
+              file.path.slice(0, file.path.lastIndexOf('/')) === selectedFolder,
+          )
+        ) {
+          setSelectedFolder('');
+        }
+      }
+
+      if (source === 'manual') {
+        setNotice(diff.hasChanges ? 'Folder refreshed' : 'Folder is up to date');
+      } else if (diff.hasChanges) {
+        setNotice('Updated from disk');
+      }
+    } catch (_) {
+      if (source === 'manual') {
+        setNotice('Could not refresh folder.');
+      }
+    } finally {
+      refreshingRef.current = false;
+      if (source === 'manual') setIsRefreshing(false);
+    }
+  }
+
+  async function refreshActiveFile({ source = 'manual' } = {}) {
+    if (!canRefreshEntry(active) || refreshingRef.current) return;
+    if (source === 'focus' && foregroundOperationRef.current !== null) return;
+    refreshingRef.current = true;
+    if (source === 'manual') setIsRefreshing(true);
+    try {
+      const granted = await ensureReadPermission(active.handle, { prompt: source === 'manual' });
+      if (!granted) {
+        if (source === 'manual') setNotice('Permission denied. Re-pick the file.');
+        return;
+      }
+      const nextText = await readFileText(active.handle);
+      let nextLastModified = null;
+      let nextSize = null;
+      try {
+        const file = await active.handle.getFile();
+        nextLastModified = file.lastModified;
+        nextSize = file.size;
+      } catch (_) {
+        /* metadata is optional */
+      }
+
+      const hasUnsavedEdits = text !== savedTextRef.current;
+      if (hasUnsavedEdits) {
+        if (source === 'focus') {
+          if (nextText !== savedTextRef.current) {
+            setNotice('File changed on disk — click Refresh to reload.');
+          }
+          return;
+        }
+        if (!window.confirm('Discard unsaved changes and reload from disk?')) {
+          return;
+        }
+      }
+
+      const changed = nextText !== savedTextRef.current || nextText !== text;
+      if (changed || source === 'manual') {
+        savedTextRef.current = nextText;
+        setText(nextText);
+        if (active.path) {
+          cacheRef.current.set(active.path, nextText);
+        }
+        if (folder && active.path) {
+          setFiles((current) =>
+            current.map((file) =>
+              file.path === active.path
+                ? {
+                    ...file,
+                    lastModified: nextLastModified ?? file.lastModified,
+                    size: nextSize ?? file.size,
+                  }
+                : file,
+            ),
+          );
+        }
+        if (source === 'manual') {
+          setRefreshToken((token) => token + 1);
+        }
+      }
+
+      if (source === 'manual') {
+        setNotice(changed ? 'File refreshed' : 'File is up to date');
+      } else if (changed) {
+        setNotice('Updated from disk');
+      }
+    } catch (_) {
+      if (source === 'manual') {
+        setNotice('File could not be refreshed (it may have been moved or deleted).');
+      }
+    } finally {
+      refreshingRef.current = false;
+      if (source === 'manual') setIsRefreshing(false);
+    }
+  }
+
+  const refreshOnFocusRef = useRef(null);
+  refreshOnFocusRef.current = () => {
+    if (!autoRefreshOnFocus) return;
+    const now = Date.now();
+    if (now - lastFocusRefreshRef.current < FOCUS_REFRESH_COOLDOWN_MS) return;
+    lastFocusRefreshRef.current = now;
+    if (view === 'library' && canRefreshFolder(folder)) {
+      void refreshFolder({ source: 'focus' });
+    } else if (view === 'preview' && canRefreshEntry(active)) {
+      void refreshActiveFile({ source: 'focus' });
+    }
+  };
+
+  useEffect(() => {
+    if (!autoRefreshOnFocus) return;
+    const onFocus = () => refreshOnFocusRef.current?.();
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') refreshOnFocusRef.current?.();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [autoRefreshOnFocus]);
+
+  const manualRefreshRef = useRef(null);
+  manualRefreshRef.current = () => {
+    if (view === 'library' && canRefreshFolder(folder)) {
+      void refreshFolder({ source: 'manual' });
+    } else if (view === 'preview' && canRefreshEntry(active)) {
+      void refreshActiveFile({ source: 'manual' });
+    }
+  };
+
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (
+        !event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.key.toLowerCase() !== 'r'
+      ) {
+        return;
+      }
+      if (isEditableTarget(event.target)) return;
+      if (
+        (viewRef.current === 'library' && canRefreshFolder(folder)) ||
+        (viewRef.current === 'preview' && canRefreshEntry(active))
+      ) {
+        event.preventDefault();
+        manualRefreshRef.current?.();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [folder, active]);
 
   function pickFont(v) {
     setEditorFont(v);
@@ -960,6 +1191,9 @@ export default function App() {
           onWidth: cycleWidth,
           canSave: canSave(),
           onSave: () => onSave(text),
+          canRefresh: canRefreshEntry(active),
+          isRefreshing,
+          onRefresh: () => void refreshActiveFile({ source: 'manual' }),
           onExportHtml: exportHtml,
           onExportPdf: exportPdf,
         }
@@ -1040,6 +1274,10 @@ export default function App() {
               onLayoutReset={resetLibraryLayout}
               onViewMode={pickViewMode}
               onSortOrder={pickSortOrder}
+              onRefresh={
+                canRefreshFolder(folder) ? () => void refreshFolder({ source: 'manual' }) : null
+              }
+              isRefreshing={isRefreshing}
               onOpen={(entry) => {
                 documentBackRef.current = [];
                 void openEntry(entry);
@@ -1058,6 +1296,7 @@ export default function App() {
               viewMode={viewMode}
               sortOrder={sortOrder}
               libraryLayout={libraryLayout}
+              autoRefreshOnFocus={autoRefreshOnFocus}
               historyLimit={historyLimit}
               onThemeSelect={setTheme}
               onAccentSelect={setAccent}
@@ -1067,6 +1306,7 @@ export default function App() {
               onViewModeSelect={pickViewMode}
               onSortOrderSelect={pickSortOrder}
               onLibraryLayoutChange={updateLibraryLayout}
+              onAutoRefreshOnFocusChange={pickAutoRefreshOnFocus}
               onHistoryLimitSelect={pickHistoryLimit}
               onAdd={(rule) => applyExcludes([...excludes, rule])}
               onRemove={(i) => applyExcludes(excludes.filter((_, j) => j !== i))}
@@ -1095,6 +1335,7 @@ export default function App() {
               mode={mode}
               editorFont={editorFont}
               widthVar={previewWidth.maxWidth}
+              refreshToken={refreshToken}
             />
           )}
         </div>
